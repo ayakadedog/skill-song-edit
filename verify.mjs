@@ -69,6 +69,34 @@ assert.equal(swapped.playerData.ToolEquips.savedData[0].Data.Slots[0].EquippedTo
 assert.equal(swapped.playerData.Collectables.savedData.find(item => item.Name === "Broken SilkShot").Data.Amount, 0);
 assert.equal(swapped.playerData.geo, equippedForge.playerData.geo);
 
+const mapRows = rows.filter(row => row.category === "maps");
+const areaRows = mapRows.filter(row => row.operation.type === "area-map");
+assert.equal(areaRows.length, 28);
+assert.equal(new Set(areaRows.map(row => row.operation.key)).size, 28);
+assert.equal(areaRows.filter(row => row.state === "owned").length, 17);
+const areaIds = new Set(areaRows.map(row => row.id));
+const justAreas = prepareEdit(original, areaIds).save;
+assert(areaRows.every(row => justAreas.playerData[row.operation.key]));
+assert.equal(justAreas.playerData.mapAllRooms, original.playerData.mapAllRooms);
+assert.equal(justAreas.playerData.QuillState, original.playerData.QuillState);
+const allMapIds = new Set(mapRows.map(row => row.id));
+const mapComplete = prepareEdit(original, allMapIds).save;
+assert(inspect(mapComplete).filter(row => row.category === "maps").every(row => row.state === "owned"));
+assert.deepEqual(mapComplete, {
+  ...justAreas,
+  playerData: { ...justAreas.playerData, mapAllRooms: true },
+});
+assert.equal(prepareEdit(mapComplete, allMapIds).changes.length, 0);
+encodeCheck(mapComplete);
+const noQuill = structuredClone(original);
+Object.assign(noQuill.playerData, { hasQuill: false, QuillState: 0 });
+const display = prepareEdit(noQuill, new Set(["map:all-rooms"])).save;
+assert.equal(display.playerData.hasQuill, true);
+assert.equal(display.playerData.QuillState, 1);
+assert.equal(display.playerData.mapAllRooms, true);
+assert.deepEqual(display.playerData.scenesVisited, noQuill.playerData.scenesVisited);
+assert.deepEqual(display.playerData.scenesMapped, noQuill.playerData.scenesMapped);
+
 const chosen = select(row => ["flea", "journal", "mementos"].includes(row.category));
 const held = prepareEdit(original, chosen);
 const claimed = prepareEdit(original, chosen, false);

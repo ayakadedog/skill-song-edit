@@ -11,6 +11,7 @@ export const categories = [
   ["flea", "跳蚤"],
   ["needle", "针强化"],
   ["memory-locket", "忆境纪念盒"],
+  ["maps", "地图"],
   ["mementos", "忆痕"],
   ["journal", "猎人图鉴"],
   ["upgrades", "纹章与其他升级"],
@@ -83,6 +84,36 @@ const silkshotVersions = [
   { key: "WebShot Forge", label: "熔炉之女版", location: "深坞", capacity: [15, 18, 22, 26, 30] },
   { key: "WebShot Architect", label: "第十二席建筑师版", location: "圣堡工场", capacity: [12, 15, 18, 21, 24] },
   { key: "WebShot Weaver", label: "织者原版", location: "费耶山", capacity: [8, 10, 12, 14, 16] },
+];
+const areaMaps = [
+  ["HasMossGrottoMap", "苔穴", "沙克拉 · 包含骸底镇"],
+  ["HasBoneforestMap", "髓骨洞窟", "沙克拉"],
+  ["HasDocksMap", "深坞", "沙克拉"],
+  ["HasWildsMap", "远野", "沙克拉"],
+  ["HasCrawlMap", "沙噬虫道", "沙克拉"],
+  ["HasHuntersNestMap", "猎者小径", "沙克拉"],
+  ["HasGreymoorMap", "灰沼", "沙克拉"],
+  ["HasBellhartMap", "钟心镇", "沙克拉"],
+  ["HasShellwoodMap", "甲木林", "沙克拉"],
+  ["HasJudgeStepsMap", "风蚀长阶", "沙克拉"],
+  ["HasDustpensMap", "罪途", "沙克拉"],
+  ["HasPeakMap", "费耶山", "沙克拉"],
+  ["HasCoralMap", "卡拉卡沙丘", "沙克拉"],
+  ["HasSwampMap", "迷瘴", "沙克拉"],
+  ["HasSongGateMap", "圣堡大门", "地图机器"],
+  ["HasHallsMap", "圣咏殿", "地图机器"],
+  ["HasLibraryMap", "低语书库", "地图机器"],
+  ["HasWardMap", "白愈厅", "地图机器"],
+  ["HasHangMap", "高庭", "地图机器"],
+  ["HasArboriumMap", "忆廊", "地图机器"],
+  ["HasCradleMap", "摇篮", "第二幕地图机器 · 第三幕机器旁拾取"],
+  ["HasCitadelUnderstoreMap", "圣堡工场", "从地图板获取"],
+  ["HasAqueductMap", "腐殖渠", "从桌上获取"],
+  ["HasCloverMap", "翠庭", "从废弃营地获取"],
+  ["HasCogMap", "机枢核心", "从机关获取"],
+  ["HasSlabMap", "罪石牢狱", "从虫壳获取 · 需对应牢房钥匙"],
+  ["HasWeavehomeMap", "阿特拉织巢", "从石碑获取"],
+  ["HasAbyssMap", "深渊", "从石碑获取"],
 ];
 const steelSoul = p => p.permadeathMode > 0;
 const named = (group, id) => group?.savedData?.find(entry => entry.Name === id)?.Data;
@@ -262,6 +293,23 @@ function rowsForInventory(p) {
       Data.IsCompleted ? "任务已完成" : "任务进行中")));
 }
 
+function rowsForMaps(p) {
+  const collected = areaMaps.map(([key, title, source]) => addRow(
+    "map:" + key, "maps", title + "地图", source, p[key] === true ? "owned" : "missing",
+    { type: "area-map", key }));
+  const hasQuill = p.hasQuill === true && [1, 2, 3].includes(p.QuillState);
+  const showsRooms = p.mapAllRooms === true && hasQuill;
+  const mappedCount = new Set(p.scenesMapped ?? []).size;
+  return [
+    addRow("map:quill", "maps", "羽毛笔", "用于显示地图中的房间细节", hasQuill ? "owned" : "missing",
+      { type: "map-quill" }),
+    addRow("map:all-rooms", "maps", "全房间显示",
+      "显示当前章节可绘制的房间，保留原探索记录 · 已绘制 " + mappedCount + " 个场景",
+      showsRooms ? "owned" : "missing", { type: "map-rooms" }, showsRooms ? "已开启" : "待补全"),
+    ...collected,
+  ];
+}
+
 export function inspect(save) {
   const p = save.playerData;
   const marks = markMap(save);
@@ -275,6 +323,7 @@ export function inspect(save) {
     ...rowsForMementos(p),
     ...rowsForJournal(p),
     ...rowsForCrests(p),
+    ...rowsForMaps(p),
     ...rowsForInventory(p),
   ];
 }
@@ -402,6 +451,11 @@ function grantCrest(p, operation) {
     { IsUnlocked: true, DisplayNewIndicator: true });
 }
 
+function grantMapQuill(p) {
+  p.hasQuill = true;
+  if (![1, 2, 3].includes(p.QuillState)) p.QuillState = 1;
+}
+
 function fleaRewardEligible(p, milestone, count) {
   if (count < milestone) return false;
   if (milestone === 5) return questDone(p, "Save the Fleas");
@@ -477,6 +531,19 @@ export function prepareEdit(original, selected, keepRewards = true) {
         break;
       }
       case "crest": grantCrest(p, op); changed(row.title); break;
+      case "area-map":
+        p[op.key] = true;
+        changed(row.title, "已取得区域地图");
+        break;
+      case "map-quill":
+        grantMapQuill(p);
+        changed(row.title, "已取得羽毛笔");
+        break;
+      case "map-rooms":
+        grantMapQuill(p);
+        p.mapAllRooms = true;
+        changed(row.title, "已开启当前章节的全房间显示，保留原探索记录");
+        break;
       case "slot": {
         const slot = equippedCrest(p, op.key)?.Slots?.[op.index];
         if (!slot || amount(p, materialKeys["memory-locket"]) < 1) {

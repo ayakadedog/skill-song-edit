@@ -35,7 +35,7 @@ function element(tag, text, className) {
 }
 
 function categoryCount(id) {
-  const items = rows.filter(row => row.category === id);
+  const items = rows.filter(row => row.category === id && (id !== "maps" || row.operation.type === "area-map"));
   return [items.filter(row => row.state === "owned").length, items.length];
 }
 
@@ -183,6 +183,7 @@ function updateList() {
   const search = byId("search").value.trim().toLowerCase();
   const onlyMissing = byId("missing").checked;
   const batch = byId("batch");
+  const areaButton = byId("area-maps");
   const items = byId("items");
   const focusedItem = document.activeElement?.dataset.item;
   const allCategory = rows.filter(row => row.category === category);
@@ -193,11 +194,13 @@ function updateList() {
   byId("state-heading").textContent = category === "overview" ? "收集进度" : "状态";
   const available = allCategory.filter(row => editable(row)
     && row.operation.type !== "silkshot" && !selected.has(row.id));
+  const missingMaps = available.filter(row => row.operation.type === "area-map");
+  areaButton.hidden = category !== "maps" || !canEdit(source.json);
+  areaButton.disabled = missingMaps.length === 0;
+  areaButton.onclick = () => queue(missingMaps.map(row => row.id), true);
   batch.hidden = category === "overview" || category === "inventory" || !canEdit(source.json);
   batch.disabled = !available.length;
-  batch.textContent = ["mementos", "journal"].includes(category)
-    ? category === "mementos" ? "一键收集忆痕" : "一键补全图鉴"
-    : "补齐本类";
+  batch.textContent = ({ mementos: "一键收集忆痕", journal: "一键补全图鉴", maps: "一键补全地图" })[category] ?? "补齐本类";
   batch.onclick = () => queue(available.map(row => row.id), true);
   if (category === "overview") {
     items.replaceChildren(...overviewItems());
@@ -222,6 +225,7 @@ function sectionDetails(id) {
   if (id === "inventory") return "查看背包持有量和已经接受的任务。";
   const [done, total] = categoryCount(id);
   const count = done + " / " + total + " 已记录";
+  if (id === "maps") return done + " / " + total + " 张区域地图 · 一键补全同时开启全房间显示";
   if (id === "tools") return count + " · 丝弹需单独选择修复版本";
   if (id === "memory-locket") {
     const { lockets, locketTotal } = overview(source.json, rows);

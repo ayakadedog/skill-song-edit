@@ -284,7 +284,7 @@ main { margin-left: var(--rail); min-width: 0; }
 
 .collection { border: 1px solid var(--line); border-radius: .65rem; background: var(--surface); overflow: clip; }
 .section-head, .dialog-head, .dialog-foot { display: flex; align-items: center; justify-content: space-between; gap: .7rem; }
-.section-head { min-height: 4.75rem; padding: .94rem 1.2rem; }
+.section-head { min-height: 4.75rem; padding: .94rem 1.2rem; flex-wrap: wrap; }
 .section-head h1 { font-size: 1.21rem; }
 .filters { display: flex; align-items: center; flex-wrap: wrap; gap: .85rem; padding: 0 1.2rem 1rem; }
 .search-field { position: relative; width: min(100%, 20rem); }

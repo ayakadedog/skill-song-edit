@@ -7,6 +7,8 @@
 - 中文图鉴名称索引: https://github.com/Lu-Jiejie/hk-silksong-savegame-analyzer-zh
 - 游戏存档写入方式对照: https://github.com/homothetyhk/ItemChanger.Silksong
 - 丝弹三种修复版和弹容量: https://hollowknight.wiki/w/Silkshot
+- 区域地图及获取方式: https://hollowknight.wiki/w/Map_and_Quill_(Silksong)#Maps
+- 地图覆盖规则: https://github.com/betorzdev/pharloom-calculator/blob/main/js/rooms.js
 - Hollow Knight Wiki: https://hollowknight.wiki/w/Save_Data_(Silksong)
   Game facts cross-checked against entries listed there. Game text and names belong to their respective owners.
 
