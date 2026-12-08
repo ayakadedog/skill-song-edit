@@ -1,0 +1,505 @@
+import { areas, countedTools, journal, pieces, tools } from "./catalog.mjs";
+import { journalNames } from "./journal-zh.mjs";
+
+export const categories = [
+  ["overview", "收集概览"],
+  ["abilities", "技能与丝技"],
+  ["tools", "可装备工具"],
+  ["mask-shard", "面具碎片"],
+  ["spool-fragment", "丝轴碎片"],
+  ["flea", "跳蚤"],
+  ["needle", "针强化"],
+  ["memory-locket", "忆境纪念盒"],
+  ["mementos", "忆痕"],
+  ["journal", "猎人图鉴"],
+  ["upgrades", "纹章与其他升级"],
+  ["inventory", "背包与任务"],
+];
+
+const abilityCatalog = [
+  ["冲刺", "hasDash", "HasSeenDash", null, "深坞"],
+  ["蹬墙跳", "hasWalljump", "HasSeenWalljump", null, "甲木林"],
+  ["漂泊者斗篷", "hasBrolly", null, null, "远野"],
+  ["钩爪", "hasHarpoonDash", "HasSeenHarpoon", null, "圣堡工场"],
+  ["二段跳", "hasDoubleJump", null, null, "费耶山"],
+  ["超级跳", "hasSuperJump", "HasSeenSuperJump", null, "深渊"],
+  ["尼多琴", "hasNeedolin", "HasSeenNeedolin", null, "钟心镇"],
+  ["蓄力针击", "hasChargeSlash", null, null, "风蚀长阶"],
+  ["灵风之歌", "HasBoundCrestUpgrader", "HasSeenEvaHeal", null, "阿特拉织巢"],
+  ["小兽召唤", "UnlockedFastTravelTeleport", null, null, "钟道"],
+  ["深渊挽歌", "hasNeedolinMemoryPowerup", null, null, "深渊"],
+  ["丝矛", "hasNeedleThrow", null, "Silk Spear", "苔藓洞窟"],
+  ["丝线风暴", "hasThreadSphere", null, "Thread Sphere", "灰沼"],
+  ["交叉缝合", "hasParry", null, "Parry", "迷瘴"],
+  ["锐刺", "hasSilkCharge", null, "Silk Charge", "沙噬虫道"],
+  ["符文之怒", "hasSilkBomb", null, "Silk Bomb", "罪石牢狱"],
+  ["苍白之针", "hasSilkBossNeedle", null, "Silk Boss Needle", "摇篮"],
+];
+
+const mementos = [
+  ["灰色忆痕", "Grey Memento", "卡拉卡沙丘", "CollectedMementoGrey"],
+  ["英雄忆痕", "Memento Garmond", "风蚀长阶"],
+  ["地表忆痕", "Memento Surface", "地表"],
+  ["猎人忆痕", "Hunter Memento", "灰沼 · 中途之家", "nuuMementoAwarded"],
+  ["鸦虫忆痕", "Crowman Memento", "灰沼", "PickedUpCrowMemento"],
+  ["飞毛腿忆痕", "Sprintmaster Memento", "远野", "CollectedMementoSprintmaster"],
+  ["守卫者忆痕", "Memento Seth", "腐殖渠", "FleaGamesMementoGiven"],
+];
+
+const hearts = [
+  ["Flower Heart", "花粉之心", "CollectedHeartFlower"],
+  ["Coral Heart", "壳王之心", "CollectedHeartCoral"],
+  ["Hunter Heart", "猎人之心", "CollectedHeartHunter"],
+  ["Clover Heart", "双生之心", "CollectedHeartClover"],
+];
+
+const crests = [
+  ["Hunter", "猎手纹章", [1, 1, 1, 1, 0, 0, 0]],
+  ["Reaper", "收割者纹章", [1, 1, 0, 0, 1, 0, 1]],
+  ["Wanderer", "漫游者纹章", [1, 1, 0, 0, 0, 1, 1]],
+  ["Warrior", "野兽纹章", [1, 1, 1, 0, 0]],
+  ["Witch", "女巫纹章", [1, 1, 0, 0, 0, 1]],
+  ["Toolmaster", "建筑师纹章", [1, 1, 1, 0, 0, 0, 0]],
+  ["Spell", "萨满纹章", [1, 1, 1, 0, 0]],
+];
+
+const labels = {
+  "mask-shard": "面具碎片", "spool-fragment": "丝轴碎片", "memory-locket": "忆境纪念盒",
+  flea: "跳蚤", needle: "针强化", "tool-pouch": "工具袋", "crafting-kit": "制作套件",
+  "silk-heart": "丝之心", craftmetal: "工艺金属", "pale-oil": "苍白油",
+};
+const materialKeys = {
+  "memory-locket": "Crest Socket Unlocker",
+  craftmetal: "Tool Metal",
+  "pale-oil": "Pale Oil",
+};
+const fleaRewardKeys = new Map([
+  ["Flea Brew", 5], ["MetCaravanTroupeLeaderJudge", 12],
+  ["Caravan Troupe Leader Fleatopia NPC", 22], ["Flea Charm", 30],
+]);
+const toolLookup = new Map(tools.map(row => [row[0], row]));
+const steelSoul = p => p.permadeathMode > 0;
+const named = (group, id) => group?.savedData?.find(entry => entry.Name === id)?.Data;
+const questDone = (p, id) => Boolean(named(p.QuestCompletionData, id)?.IsCompleted);
+const amount = (p, id) => named(p.Collectables, id)?.Amount ?? 0;
+const equippedCrest = (p, id) => named(p.ToolEquips, id);
+const collected = (p, id) => amount(p, id) > 0;
+const deposited = (p, id) => Boolean(named(p.MementosDeposited, id)?.IsDeposited);
+const ownedTool = (p, id) => Boolean(named(p.Tools, id)?.IsUnlocked && !named(p.Tools, id).IsHidden);
+const hasMemento = (p, id) => collected(p, id) || deposited(p, id);
+const act = p => p.act3_wokeUp || p.act3_enclaveWakeSceneCompleted ? 3 : p.act2Started ? 2 : 1;
+
+export function canEdit(save) {
+  return save.playerData.version === "1.0.30000";
+}
+
+function markMap(save) {
+  const values = new Map();
+  for (const mark of save.sceneData.persistentBools.serializedList) {
+    const key = JSON.stringify([mark.SceneName, mark.ID]);
+    const previous = values.get(key);
+    if (!previous || previous.Mutator && !mark.Mutator) {
+      values.set(key, mark);
+    }
+  }
+  return values;
+}
+
+function conditionKey(condition) {
+  if (condition[0] === "bool" || condition[0] === "min") return condition[2];
+  return condition[1];
+}
+
+function hasCondition(p, marks, [type, field, key]) {
+  switch (type) {
+    case "bool": return Boolean(marks.get(JSON.stringify([field, key]))?.Value);
+    case "flag": return field === "CaravanLechReturnedToCaravan"
+      ? Boolean(p.CaravanLechSaved || p[field]) : p[field] === true;
+    case "quest": return questDone(p, field);
+    case "min": return p[field] >= key;
+    case "visited": return Boolean(p.scenesVisited?.includes(field));
+    case "any": return [field, key].some(part => hasCondition(p, marks, part));
+    default: return false;
+  }
+}
+
+function addRow(id, category, title, detail, state, operation, statusText) {
+  return { id, category, title, detail, state, operation, statusText };
+}
+
+function expectedKills(p, entry) {
+  const [id, , kills, , , alternative] = entry;
+  if (alternative !== null && id === "Lace" && p.laceLeftDocks && !p.defeatedLace1) return alternative;
+  return kills;
+}
+
+function itemCondition(group, condition) {
+  const [kind, field, value] = condition;
+  if (kind === "any") return [field, value].map(part => itemCondition(group, part)).join(" / ");
+  if (kind === "min") return group === "needle" ? "针强化累计等级 " + value : "升级等级 " + value;
+  if (kind === "quest") return "任务奖励 · " + field;
+  if (kind === "bool" || kind === "visited") return "房间 " + field;
+  if (field.startsWith("SavedFlea_")) return "房间 " + field.slice("SavedFlea_".length);
+  if (field === "CaravanLechReturnedToCaravan") return "商队成员克拉特";
+  if (field === "MetTroupeHunterWild") return "商队成员沃格";
+  if (field === "tamedGiantFlea") return "巨型跳蚤";
+  if (field === "MetCaravanTroupeLeaderJudge") return "商队 · 12 只跳蚤奖励";
+  return "记录 " + field;
+}
+
+function rowsForPieces(p, marks) {
+  const totals = {};
+  return pieces.map(([kind, chapter, condition, area]) => {
+    const number = totals[kind] = (totals[kind] ?? 0) + 1;
+    const source = conditionKey(condition);
+    const title = kind === "needle" ? ["锋利之针", "闪耀之针", "巢钢之针", "苍白钢针"][number - 1]
+      : labels[kind] + " " + number;
+    const group = ["tool-pouch", "crafting-kit", "silk-heart", "craftmetal", "pale-oil"].includes(kind)
+      ? "upgrades" : kind;
+    const owned = hasCondition(p, marks, condition);
+    const detail = [areas[area], itemCondition(kind, condition), "第 " + chapter + " 幕"].filter(Boolean).join(" · ");
+    const reward = condition[0] === "quest"
+      || condition[0] === "any" && condition[1][0] === "quest" && act(p) < 3;
+    return addRow("piece:" + kind + ":" + number, group, title, detail, owned ? "owned" : "missing",
+      { type: "piece", kind, condition, fleaReward: fleaRewardKeys.get(source), reward });
+  });
+}
+
+function rowsForTools(p) {
+  return countedTools.map(ids => {
+    const preferred = ids.includes("shell-satchel") && steelSoul(p) ? "shell-satchel" : ids[0];
+    const [, title, keys, area, chapter] = toolLookup.get(preferred);
+    const alternatives = ids.flatMap(id => toolLookup.get(id)[2]);
+    const owned = alternatives.some(id => ownedTool(p, id));
+    const actual = ids.find(id => toolLookup.get(id)[2].some(key => ownedTool(p, key)));
+    const detail = [areas[area], chapter && "第 " + chapter + " 幕", keys[0]].filter(Boolean).join(" · ");
+    return addRow("tool:" + preferred, "tools", actual ? toolLookup.get(actual)[1] : title, detail, owned ? "owned" : "missing",
+      { type: "tool", key: keys[0], fleaReward: fleaRewardKeys.get(keys[0]) });
+  });
+}
+
+function rowsForMementos(p) {
+  const rows = mementos.map(([title, key, location, flag]) => {
+    const done = hasMemento(p, key);
+    const displayed = deposited(p, key);
+    return addRow("memento:" + key, "mementos", title, location, done ? "owned" : "missing",
+      { type: "memento", key, flag, reward: key === "Hunter Memento" },
+      displayed ? "已陈列" : done ? "已获得" : undefined);
+  });
+  const held = hearts.filter(([key]) => collected(p, key) || deposited(p, key));
+  const branchKnown = questDone(p, "Black Thread Pt5 Heart") || p.CompletedRedMemory;
+  const candidate = branchKnown && held.length === 1 ? held[0] : null;
+  rows.push(addRow("memento:heart", "mementos", candidate?.[1] ?? "古老之心（陈列位）",
+    candidate ? "钟居 · 剧情留下的古老之心" : "钟居 · 由交付三颗古老之心后的剧情选择决定",
+    candidate ? "owned" : "unknown", null,
+    candidate ? deposited(p, candidate[0]) ? "已陈列" : "可陈列" : "待剧情确定"));
+  return rows;
+}
+
+function rowsForJournal(p) {
+  const current = new Map((p.EnemyJournalKillData.list ?? []).map(entry => [entry.Name, entry.Record]));
+  return journal.filter(entry => !entry[3] || steelSoul(p)).map(entry => {
+    const [key, title, , , optional, , number] = entry;
+    const target = expectedKills(p, entry);
+    const record = current.get(key);
+    const kills = record?.Kills ?? 0;
+    const done = Boolean(record) && (target === null || kills >= target);
+    const detail = ["第 " + number + " 条", target === null ? "调查记录" : kills + " / " + target + " 次击败",
+      optional ? "可选条目" : "奖励必需"].join(" · ");
+    const label = journalNames[key] ?? ({ "Hunter Queen": "斯卡尔歌后卡梅莉塔", "Roachkeeper Chef": "失格大厨卢戈利" })[key] ?? title;
+    return addRow("journal:" + key, "journal", label, detail + " · " + title, done ? "owned" : "missing",
+      { type: "journal", key, target, optional }, !record ? "缺条目" : done ? undefined : "缺笔记");
+  });
+}
+
+function rowsForCrests(p) {
+  return crests.flatMap(([key, title, baseSlots]) => {
+    const crest = equippedCrest(p, key);
+    const owned = Boolean(crest?.IsUnlocked) || key === "Hunter";
+    const rows = [addRow("crest:" + key, "upgrades", title, "纹章 · " + key, owned ? "owned" : "missing",
+      { type: "crest", key, baseSlots })];
+    if (!owned || !crest?.Slots?.length) return rows;
+    for (const [i, slot] of crest.Slots.entries()) {
+      if (baseSlots[i] !== 0) continue;
+      rows.push(addRow("slot:" + key + ":" + i, "upgrades", title + " · 工具槽 " + (i + 1),
+        "消耗 1 个背包中的忆境纪念盒", slot.IsUnlocked ? "owned" : "missing", { type: "slot", key, index: i }));
+    }
+    return rows;
+  });
+}
+
+const inventoryNames = {
+  "Simple Key": "简单钥匙", "Ward Key": "白愈厅钥匙", "Tool Metal": "工艺金属", "Pale Oil": "苍白油",
+  "Crest Socket Unlocker": "忆境纪念盒", "Pilgrim Rag": "朝圣者披肩", "Crow Feather": "鸦虫羽毛",
+  "Silk Grub": "丝虫", "Cog Heart Pieces": "机枢之心碎片",
+};
+function rowsForInventory(p) {
+  return (p.Collectables?.savedData ?? []).map(({ Name, Data }, i) => addRow(
+    "inventory:" + i, "inventory", inventoryNames[Name] ?? Name, "存档内部名 · " + Name,
+    "owned", null, "背包 " + (Data?.Amount ?? 0))).concat((p.QuestCompletionData?.savedData ?? []).filter(entry => entry.Data?.IsAccepted || entry.Data?.IsCompleted).map(({ Name, Data }, i) =>
+    addRow("quest-view:" + i, "inventory", Name, "任务记录", Data.IsCompleted ? "owned" : "missing", null,
+      Data.IsCompleted ? "任务已完成" : "任务进行中")));
+}
+
+export function inspect(save) {
+  const p = save.playerData;
+  const marks = markMap(save);
+  return [
+    ...abilityCatalog.map(([title, flag, seen, tool, location]) =>
+      addRow("ability:" + flag, "abilities", title, location + " · " + flag,
+        p[flag] === true ? "owned" : typeof p[flag] === "boolean" ? "missing" : "unknown",
+        typeof p[flag] === "boolean" ? { type: "ability", key: flag, seen, tool } : null)),
+    ...rowsForTools(p),
+    ...rowsForPieces(p, marks),
+    ...rowsForMementos(p),
+    ...rowsForJournal(p),
+    ...rowsForCrests(p),
+    ...rowsForInventory(p),
+  ];
+}
+
+function updateNamed(parent, group, name, defaults, values) {
+  const list = (parent[group] ??= { savedData: [] }).savedData;
+  const current = list.find(entry => entry.Name === name);
+  if (current) Object.assign(current.Data, values);
+  else list.push({ Name: name, Data: { ...defaults, ...values } });
+}
+
+function giveTool(p, key) {
+  updateNamed(p, "Tools", key, { HasBeenSelected: false, AmountLeft: 0 },
+    { IsUnlocked: true, IsHidden: false, HasBeenSeen: true });
+}
+
+function giveMaterial(p, key, count = 1) {
+  const units = amount(p, key) + count;
+  updateNamed(p, "Collectables", key, { AmountWhileHidden: 0 }, { Amount: units, IsSeenMask: 1 });
+}
+
+function completeQuest(p, key) {
+  updateNamed(p, "QuestCompletionData", key, { CompletedCount: 0 },
+    { HasBeenSeen: true, IsAccepted: true, IsCompleted: true, WasEverCompleted: true });
+}
+
+function writeCondition(p, save, marks, condition) {
+  const [type, field, key] = condition;
+  switch (type) {
+    case "bool": {
+      const index = JSON.stringify([field, key]);
+      const mark = marks.get(index);
+      if (mark) mark.Value = true;
+      else {
+        const created = { SceneName: field, ID: key, Value: true, Mutator: 0 };
+        save.sceneData.persistentBools.serializedList.push(created);
+        marks.set(index, created);
+      }
+      break;
+    }
+    case "flag":
+      p[field] = true;
+      if (field === "CaravanLechReturnedToCaravan") p.CaravanLechSaved = true;
+      if (field === "tamedGiantFlea") p.uncagedGiantFlea = true;
+      break;
+    case "quest": completeQuest(p, field); break;
+    case "min": p[field] = Math.max(p[field] ?? 0, key); break;
+    case "visited": (p.scenesVisited ??= []).push(field); break;
+    case "any": writeCondition(p, save, marks, field[0] === "quest" && act(p) < 3 ? field : key); break;
+  }
+}
+
+function applyPiece(save, marks, operation) {
+  const p = save.playerData;
+  const { kind, condition } = operation;
+  if (hasCondition(p, marks, condition)) return null;
+  const source = condition[0] === "any" && condition[1][0] === "quest" && act(p) < 3 ? condition[1] : condition;
+  writeCondition(p, save, marks, condition);
+  if (kind === "mask-shard") {
+    const total = Math.min(20, Math.max(0, p.maxHealthBase - 5) * 4 + p.heartPieces + 1);
+    const base = 5 + Math.floor(total / 4);
+    if (base > p.maxHealthBase) {
+      const difference = base - p.maxHealthBase;
+      p.maxHealthBase = base;
+      p.maxHealth += difference;
+      p.health = Math.min(p.maxHealth, p.health + difference);
+      if (typeof p.prevHealth === "number") p.prevHealth = Math.min(p.maxHealth, p.prevHealth + difference);
+    }
+    p.heartPieces = total % 4;
+    return "生命上限 " + p.maxHealthBase + " · 当前碎片 " + p.heartPieces + "/4"
+      + (source[0] === "quest" ? " · 奖励任务记为已领取" : "");
+  }
+  if (kind === "spool-fragment") {
+    const total = Math.min(18, Math.max(0, p.silkMax - 9) * 2 + p.silkSpoolParts + 1);
+    p.silkMax = 9 + Math.floor(total / 2);
+    p.silkSpoolParts = total % 2;
+    return "丝量上限 " + p.silkMax + " · 当前碎片 " + p.silkSpoolParts + "/2"
+      + (source[0] === "quest" ? " · 奖励任务记为已领取" : "");
+  }
+  if (kind === "tool-pouch") p.ToolPouchUpgrades = Math.min(4, (p.ToolPouchUpgrades ?? 0) + 1);
+  if (kind === "crafting-kit") p.ToolKitUpgrades = Math.min(4, (p.ToolKitUpgrades ?? 0) + 1);
+  if (kind === "silk-heart") p.silkRegenMax = Math.min(3, (p.silkRegenMax ?? 0) + 1);
+  if (kind === "needle") {
+    p.InvNailHasNew = true;
+    return "针强化至 " + p.nailUpgrades + " / 4";
+  }
+  if (materialKeys[kind]) {
+    giveMaterial(p, materialKeys[kind]);
+    return "背包 " + amount(p, materialKeys[kind]) + " 个"
+      + (source[0] === "quest" ? " · 奖励任务记为已领取" : "");
+  }
+  return null;
+}
+
+function grantMemento(p, operation) {
+  if (operation.flag) p[operation.flag] = true;
+  if (!hasMemento(p, operation.key)) giveMaterial(p, operation.key);
+}
+
+function grantCrest(p, operation) {
+  updateNamed(p, "ToolEquips", operation.key,
+    { Slots: operation.baseSlots.map(unlocked => ({ IsUnlocked: Boolean(unlocked) })) },
+    { IsUnlocked: true, DisplayNewIndicator: true });
+}
+
+function fleaRewardEligible(p, milestone, count) {
+  if (count < milestone) return false;
+  if (milestone === 5) return questDone(p, "Save the Fleas");
+  if (milestone === 12) return p.CaravanTroupeLocation >= 2 && p.defeatedLastJudge;
+  if (milestone === 22) return p.CaravanTroupeLocation >= 3 && p.SeenFleatopiaEmpty;
+  if (milestone === 30) return p.CaravanTroupeLocation >= 3 && act(p) >= 3;
+  return false;
+}
+
+export function prepareEdit(original, selected, keepRewards = true) {
+  const save = structuredClone(original);
+  const changes = [];
+  const deferred = [];
+  if (!canEdit(original)) return { save, changes, deferred };
+  const rows = inspect(original);
+  const chosen = rows.filter(row => row.state === "missing" && row.operation && selected.has(row.id));
+  const p = save.playerData;
+  const marks = markMap(save);
+  const didFleas = chosen.some(row => row.operation.kind === "flea");
+  const didJournal = chosen.some(row => row.operation.type === "journal");
+  const rewardHunter = rows.find(row => row.id === "memento:Hunter Memento");
+  const queue = chosen.filter(row => !row.operation.fleaReward && row.id !== rewardHunter?.id);
+  const deferredRow = (title, detail) => deferred.push({ title, detail });
+  const changed = (title, detail = "已写入") => changes.push({ title, detail });
+  const journalRecords = new Map((p.EnemyJournalKillData.list ??= []).map(e => [e.Name, e.Record]));
+
+  for (const row of queue) {
+    const op = row.operation;
+    switch (op.type) {
+      case "piece":
+        if (op.reward && keepRewards) {
+          const task = op.condition[0] === "any" ? op.condition[1][1] : op.condition[1];
+          deferredRow(row.title, "保留在游戏内领取 · " + task);
+          continue;
+        }
+        changed(row.title, applyPiece(save, marks, op) ?? (op.reward && op.condition[0] === "quest"
+          ? "将关联奖励任务记为已领取 · " + op.condition[1] : undefined));
+        break;
+      case "ability":
+        p[op.key] = true;
+        if (op.seen) p[op.seen] = true;
+        if (op.tool) {
+          p.hasSilkSpecial = true;
+          giveTool(p, op.tool);
+        }
+        changed(row.title);
+        break;
+      case "tool": giveTool(p, op.key); changed(row.title, "已解锁 · 消耗型工具可在长椅补充"); break;
+      case "memento": grantMemento(p, op); changed(row.title, "已获得 · 可在钟居陈列"); break;
+      case "journal": {
+        let record = journalRecords.get(op.key);
+        if (!record) {
+          record = { Kills: 0, HasBeenSeen: true };
+          p.EnemyJournalKillData.list.push({ Name: op.key, Record: record });
+          journalRecords.set(op.key, record);
+        }
+        record.Kills = Math.max(record.Kills ?? 0, op.target ?? 1);
+        record.HasBeenSeen = true;
+        p.hasJournal = true;
+        changed(row.title, op.target === null ? "调查记录已补齐" : "图鉴记录 " + record.Kills + " 次");
+        break;
+      }
+      case "crest": grantCrest(p, op); changed(row.title); break;
+      case "slot": {
+        const slot = equippedCrest(p, op.key)?.Slots?.[op.index];
+        if (!slot || amount(p, materialKeys["memory-locket"]) < 1) {
+          deferredRow(row.title, "需要 1 个可用的忆境纪念盒");
+          continue;
+        }
+        grantSlot(p, slot);
+        changed(row.title, "消耗 1 个忆境纪念盒");
+        break;
+      }
+    }
+  }
+
+  if (didFleas || chosen.some(row => row.operation.fleaReward)) {
+    const count = pieces.filter(([kind, , condition]) => kind === "flea" && hasCondition(p, marks, condition)).length;
+    for (const row of rows.filter(r => r.state === "missing" && r.operation?.fleaReward
+      && (selected.has(r.id) || didFleas && r.operation.fleaReward <= count))) {
+      const op = row.operation;
+      if (keepRewards) {
+        deferredRow(row.title, "保留在游戏内领取 · 跳蚤商队");
+      } else if (fleaRewardEligible(p, op.fleaReward, count)) {
+        if (op.type === "tool") giveTool(p, op.key);
+        else applyPiece(save, marks, op);
+        changed(row.title, "已发放 · 跳蚤商队奖励");
+      } else {
+        deferredRow(row.title, "需满足商队所在停靠点或章节条件 · " + op.fleaReward + " 只");
+      }
+    }
+  }
+
+  const hunterSelected = rewardHunter?.state === "missing" && selected.has(rewardHunter.id);
+  if (didJournal || hunterSelected) {
+    const relevant = journal.filter(entry => !entry[3] || steelSoul(p));
+    const known = relevant.filter(entry => journalRecords.has(entry[0])).length;
+    const complete = relevant.filter(entry => !entry[4]).every(entry => {
+      const record = journalRecords.get(entry[0]);
+      const target = expectedKills(p, entry);
+      return record && (target === null || record.Kills >= target);
+    });
+    if (known >= 100 && !questDone(p, "Journal") && didJournal) {
+      if (keepRewards) deferredRow("猎人图鉴 · 工具袋", "保留在游戏内领取 · Nuu 的百项奖励");
+      else {
+        completeQuest(p, "Journal");
+        p.ToolPouchUpgrades = Math.min(4, (p.ToolPouchUpgrades ?? 0) + 1);
+        changed("猎人图鉴 · 工具袋", "已发放 · Nuu 的百项奖励");
+      }
+    }
+    if (!hasMemento(p, "Hunter Memento")) {
+      if (keepRewards) deferredRow("猎人忆痕", "保留在游戏内领取 · 找 Nuu");
+      else if (complete || hunterSelected) {
+        grantMemento(p, rewardHunter.operation);
+        changed("猎人忆痕", complete ? "已发放 · 图鉴奖励" : "已获得 · 由忆痕清单直接发放");
+      } else {
+        deferredRow("猎人忆痕", "图鉴必需条目的笔记尚未补齐");
+      }
+    }
+  }
+  return { save, changes, deferred };
+}
+
+function grantSlot(p, slot) {
+  slot.IsUnlocked = true;
+  giveMaterial(p, materialKeys["memory-locket"], -1);
+}
+
+export function overview(save, rows) {
+  const p = save.playerData;
+  const sec = Math.max(0, Math.floor(p.playTime || 0));
+  const time = Math.floor(sec / 3600) + ":" + String(Math.floor(sec / 60) % 60).padStart(2, "0");
+  const locketTotal = rows.filter(r => r.category === "memory-locket" && r.state === "owned").length;
+  return {
+    version: p.version,
+    mode: steelSoul(p) ? "钢铁之魂" : "经典模式",
+    chapter: act(p),
+    time,
+    completion: typeof p.completionPercentage === "number" ? p.completionPercentage + "%" : "暂无",
+    masks: p.maxHealthBase,
+    lockets: amount(p, materialKeys["memory-locket"]),
+    locketTotal,
+  };
+}

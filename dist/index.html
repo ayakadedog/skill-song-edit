@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="在浏览器内查看和修改《空洞骑士：丝之歌》PC 存档。">
+  <title>丝之歌存档编辑器</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">丝</span><div><strong>丝之歌</strong><small>存档编辑器</small></div></div>
+    <nav id="categories" aria-label="收集分类"></nav>
+    <div class="privacy"><span class="dot"></span> 文件在浏览器内处理</div>
+  </aside>
+  <main>
+    <header class="topbar">
+      <div id="file-summary">PC 存档工具</div>
+      <div class="top-actions">
+        <button id="backup" class="quiet" type="button" hidden>下载原档备份</button>
+        <button id="choose" class="secondary" type="button" hidden>打开存档</button>
+      </div>
+    </header>
+    <input id="file" type="file" accept=".dat,.bak1,.bak,application/octet-stream" hidden>
+    <div id="feedback" role="status" aria-live="polite"></div>
+    <section id="welcome" class="welcome">
+      <div class="intro">
+        <p class="kicker">空洞骑士 · 丝之歌</p>
+        <h1>读懂你的存档</h1>
+        <p>找出漏掉的收集项，选择改动，再下载新的 <code>.dat</code>。</p>
+      </div>
+      <button id="drop" type="button" class="drop">
+        <span class="upload-mark" aria-hidden="true">＋</span>
+        <strong>选择或拖入存档</strong>
+        <span>支持 PC 槽位文件，例如 <code>user1.dat</code></span>
+      </button>
+      <ul class="capabilities">
+        <li><strong>逐项检查</strong><span>技能、工具、碎片与跳蚤</span></li>
+        <li><strong>批量补齐</strong><span>忆痕与猎人图鉴</span></li>
+        <li><strong>保存副本</strong><span>预览改动及领奖方式</span></li>
+      </ul>
+    </section>
+    <section id="workspace" class="workspace" hidden>
+      <div id="stats" class="stats" aria-label="存档摘要"></div>
+      <section id="collection" aria-labelledby="category-title">
+        <header class="section-head">
+          <div><h1 id="category-title">收集概览</h1><p id="category-note"></p></div>
+          <div class="section-actions"><button type="button" class="primary" id="batch">补齐本类</button></div>
+        </header>
+        <div class="filters">
+          <input id="search" type="search" aria-label="搜索项目" placeholder="搜索名称、区域或编号">
+          <label><input id="missing" type="checkbox"> 只看缺项</label>
+        </div>
+        <ul id="items" class="items"></ul>
+      </section>
+    </section>
+    <div id="changes" class="changes" hidden>
+      <span id="change-summary" role="status"></span>
+      <button id="undo" class="quiet" type="button">撤销上次</button>
+      <button id="review" class="primary" type="button">预览并下载</button>
+    </div>
+  </main>
+  <dialog id="preview">
+    <form method="dialog" class="dialog-shell">
+      <header class="dialog-head"><div><h2>导出预览</h2><p id="export-label"></p></div><button value="close" class="secondary" aria-label="关闭预览">关闭</button></header>
+      <div id="reward-control"><label><input id="keep-rewards" type="checkbox" checked> 保留在游戏内领取</label><p>取消勾选后，一并发放符合条件且已核对的奖励。</p></div>
+      <ul id="preview-list" class="items"></ul>
+      <footer class="dialog-foot"><button id="download" type="button" class="primary">下载新版 .dat</button></footer>
+    </form>
+  </dialog>
+  <template id="row">
+    <li class="item"><div class="item-copy"><strong></strong><p></p></div><span class="status"></span><button type="button" class="secondary"></button></li>
+  </template>
+</body>
+</html>

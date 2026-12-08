@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import { createDecipheriv } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { readSave, writeSave } from "./dist/codec.mjs";
+import { canEdit, inspect, prepareEdit } from "./dist/model.mjs";
+
+const input = process.argv[2];
+if (!input) throw new Error("Run with a path to the read-only user1.dat test sample.");
+const bytes = await readFile(input);
+const original = readSave(bytes);
+const rows = inspect(original);
+const select = fn => new Set(rows.filter(row => row.state === "missing" && row.operation && fn(row)).map(row => row.id));
+
+const owned = (save, category) => inspect(save)
+  .filter(row => row.category === category && row.state === "owned").length;
+const encodeCheck = save => {
+  const packed = writeSave(save);
+  let offset = 22;
+  while (packed[offset++] & 128) { /* Advance past the length field. */ }
+  const cipher = Buffer.from(Buffer.from(packed.subarray(offset, -1)).toString("ascii"), "base64");
+  const decrypt = createDecipheriv("aes-256-ecb", Buffer.from("UKu52ePUBwetZ9wNX88o54dnfKRu0T1l"), null);
+  const decoded = Buffer.concat([decrypt.update(cipher), decrypt.final()]).toString("utf8");
+  assert.deepEqual(JSON.parse(decoded), save);
+  assert.deepEqual(readSave(packed), save);
+};
+
+assert(canEdit(original));
+assert.equal(original.playerData.completionPercentage, 53);
+assert.equal(owned(original, "flea"), 15);
+assert.equal(owned(original, "mask-shard"), 5);
+assert.equal(owned(original, "memory-locket"), 7);
+assert.throws(() => readSave(bytes.subarray(0, -1)));
+assert.throws(() => readSave(Uint8Array.of(1, 2, 3)));
+encodeCheck(original);
+
+const single = select(row => row.id === "piece:mask-shard:2");
+const shard = prepareEdit(original, single);
+assert.equal(shard.changes.length, 1);
+assert.equal(shard.save.playerData.heartPieces, original.playerData.heartPieces + 1);
+assert.equal(owned(shard.save, "mask-shard"), 6);
+assert.equal(prepareEdit(shard.save, single).changes.length, 0);
+encodeCheck(shard.save);
+
+const chosen = select(row => ["flea", "journal", "mementos"].includes(row.category));
+const held = prepareEdit(original, chosen);
+const claimed = prepareEdit(original, chosen, false);
+assert.equal(owned(held.save, "flea"), 30);
+assert.equal(owned(held.save, "journal"), 236);
+assert.equal(owned(held.save, "mementos"), 6);
+assert.equal(held.save.playerData.nuuMementoAwarded, false);
+assert(held.deferred.some(row => row.title === "猎人忆痕"));
+assert.equal(owned(claimed.save, "mementos"), 7);
+assert.equal(claimed.save.playerData.nuuMementoAwarded, true);
+assert.equal(claimed.changes.filter(row => row.title === "猎人忆痕").length, 1);
+assert.equal(prepareEdit(claimed.save, chosen, false).changes.length, 0);
+for (const key of ["defeatedLaceTower", "CompletedRedMemory", "CompletedEndings", "respawnScene", "CaravanTroupeLocation"]) {
+  assert.deepEqual(held.save.playerData[key], original.playerData[key]);
+  assert.deepEqual(claimed.save.playerData[key], original.playerData[key]);
+}
+encodeCheck(held.save);
+encodeCheck(claimed.save);
+
+const upgrade = prepareEdit(original, select(row => row.category === "needle"));
+assert.equal(upgrade.save.playerData.nailUpgrades, 4);
+assert.equal(owned(upgrade.save, "needle"), 4);
+const maskBatch = prepareEdit(original, select(row => row.category === "mask-shard"), false);
+assert.equal(maskBatch.save.playerData.maxHealthBase, 10);
+assert.equal(maskBatch.save.playerData.heartPieces, 0);
+assert.equal(owned(maskBatch.save, "mask-shard"), 20);
+
+const moved = structuredClone(original);
+Object.assign(moved.playerData, { act3_wokeUp: true, SeenFleatopiaEmpty: true, CaravanTroupeLocation: 3 });
+const fleaBatch = new Set(inspect(moved).filter(row => row.category === "flea" && row.operation).map(row => row.id));
+const caravan = prepareEdit(moved, fleaBatch, false);
+const rewards = caravan.changes.filter(row => row.detail.includes("商队奖励"));
+assert.equal(rewards.length, 3);
+assert.equal(prepareEdit(caravan.save, fleaBatch, false).changes.length, 0);
+encodeCheck(caravan.save);
+
+const steel = structuredClone(original);
+steel.playerData.permadeathMode = 1;
+assert.equal(inspect(steel).filter(row => row.category === "journal").length, 237);
+const other = structuredClone(original);
+other.playerData.version = "999.0.0";
+assert(!canEdit(other));
+assert.equal(prepareEdit(other, chosen, false).changes.length, 0);
+
+assert.deepEqual(await readFile(input), bytes);
+console.log("Passed AES/OpenSSL cross-check, save round-trips, shard/needle upgrades, reward and bulk flows, Steel Soul, unknown versions and original file preservation.");
