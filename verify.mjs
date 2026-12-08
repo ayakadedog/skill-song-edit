@@ -77,6 +77,14 @@ assert.equal(rewards.length, 3);
 assert.equal(prepareEdit(caravan.save, fleaBatch, false).changes.length, 0);
 encodeCheck(caravan.save);
 
+const resolvedHeart = structuredClone(original);
+Object.assign(resolvedHeart.playerData, { act3_wokeUp: true, CompletedRedMemory: true,
+  CollectedHeartFlower: true, CollectedHeartCoral: true, CollectedHeartHunter: true, CollectedHeartClover: false });
+const displayHeart = prepareEdit(resolvedHeart, new Set(["memento:heart"]));
+assert.equal(displayHeart.changes[0]?.title, "双生之心");
+assert.equal(displayHeart.save.playerData.Collectables.savedData.find(entry => entry.Name === "Clover Heart")?.Data.Amount, 1);
+assert.equal(prepareEdit(original, new Set(["memento:heart"])).changes.length, 0);
+
 const steel = structuredClone(original);
 steel.playerData.permadeathMode = 1;
 assert.equal(inspect(steel).filter(row => row.category === "journal").length, 237);

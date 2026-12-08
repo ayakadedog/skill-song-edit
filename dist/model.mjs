@@ -188,11 +188,16 @@ function rowsForMementos(p) {
   });
   const held = hearts.filter(([key]) => collected(p, key) || deposited(p, key));
   const branchKnown = questDone(p, "Black Thread Pt5 Heart") || p.CompletedRedMemory;
-  const candidate = branchKnown && held.length === 1 ? held[0] : null;
+  const missing = hearts.filter(([, , flag]) => p[flag] === false);
+  const candidate = !branchKnown ? null : held.length === 1 ? held[0]
+    : held.length === 0 && missing.length === 1 && hearts.every(([, , flag]) => typeof p[flag] === "boolean")
+      ? missing[0] : null;
+  const candidateOwned = candidate && hasMemento(p, candidate[0]);
   rows.push(addRow("memento:heart", "mementos", candidate?.[1] ?? "古老之心（陈列位）",
     candidate ? "钟居 · 剧情留下的古老之心" : "钟居 · 由交付三颗古老之心后的剧情选择决定",
-    candidate ? "owned" : "unknown", null,
-    candidate ? deposited(p, candidate[0]) ? "已陈列" : "可陈列" : "待剧情确定"));
+    candidateOwned ? "owned" : candidate ? "missing" : "unknown",
+    candidate ? { type: "memento", key: candidate[0], flag: candidate[2] } : null,
+    candidateOwned ? deposited(p, candidate[0]) ? "已陈列" : "可陈列" : candidate ? undefined : "待剧情确定"));
   return rows;
 }
 
