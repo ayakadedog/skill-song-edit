@@ -7,7 +7,7 @@ const feedback = byId("feedback");
 const drop = byId("drop");
 const dialog = byId("preview");
 const keep = byId("keep-rewards");
-const selected = new Set();
+const selected = new Map();
 const history = [];
 const defaultStatuses = { owned: "已收集", missing: "未收集", unknown: "待确认", pending: "已加入改动" };
 const menuGroupStarts = new Map([
@@ -105,7 +105,8 @@ function stats() {
 }
 
 function editable(row) {
-  return canEdit(source.json) && row.state === "missing" && Boolean(row.operation);
+  return canEdit(source.json) && Boolean(row.operation)
+    && (row.state === "missing" || row.operation.type === "silkshot");
 }
 
 function rowNode(row, preview = false) {
@@ -119,6 +120,28 @@ function rowNode(row, preview = false) {
   const button = tr.querySelector("button");
   if (preview) {
     tr.querySelector(".action-cell").remove();
+  } else if (editable(row) && row.operation.type === "silkshot") {
+    const dropdown = element("select", "", "tool-variant");
+    dropdown.setAttribute("aria-label", "丝弹修复版本");
+    dropdown.dataset.item = row.id;
+    const placeholder = element("option", "选择修复版本");
+    placeholder.value = "";
+    dropdown.append(placeholder);
+    for (const { key, label, location } of row.operation.options) {
+      const option = element("option", label + " · " + location);
+      option.value = key;
+      dropdown.append(option);
+    }
+    dropdown.value = selected.get(row.id) ?? "";
+    dropdown.addEventListener("change", () => queue([row.id], dropdown.value));
+    tr.querySelector(".item-copy").append(dropdown);
+    if (pending) {
+      button.textContent = "移除";
+      button.setAttribute("aria-label", "移除 丝弹");
+      button.addEventListener("click", () => queue([row.id], false));
+    } else {
+      button.remove();
+    }
   } else if (editable(row)) {
     button.dataset.item = row.id;
     button.textContent = pending ? "移除" : "补齐";
@@ -168,7 +191,8 @@ function updateList() {
   document.querySelector(".filters").hidden = category === "overview";
   byId("item-heading").textContent = category === "overview" ? "分类" : "项目";
   byId("state-heading").textContent = category === "overview" ? "收集进度" : "状态";
-  const available = allCategory.filter(row => editable(row) && !selected.has(row.id));
+  const available = allCategory.filter(row => editable(row)
+    && row.operation.type !== "silkshot" && !selected.has(row.id));
   batch.hidden = category === "overview" || category === "inventory" || !canEdit(source.json);
   batch.disabled = !available.length;
   batch.textContent = ["mementos", "journal"].includes(category)
@@ -188,7 +212,7 @@ function updateList() {
     items.insertRow().append(cell);
   }
   if (focusedItem) {
-    const target = Array.from(items.querySelectorAll("button")).find(button => button.dataset.item === focusedItem);
+    const target = Array.from(items.querySelectorAll("[data-item]")).find(control => control.dataset.item === focusedItem);
     target?.focus({ preventScroll: true });
   }
 }
@@ -198,6 +222,7 @@ function sectionDetails(id) {
   if (id === "inventory") return "查看背包持有量和已经接受的任务。";
   const [done, total] = categoryCount(id);
   const count = done + " / " + total + " 已记录";
+  if (id === "tools") return count + " · 丝弹需单独选择修复版本";
   if (id === "memory-locket") {
     const { lockets, locketTotal } = overview(source.json, rows);
     const used = Math.max(0, locketTotal - lockets);
@@ -209,13 +234,14 @@ function sectionDetails(id) {
   return count;
 }
 
-function queue(ids, insert) {
-  const changed = ids.filter(id => selected.has(id) !== insert);
+function queue(ids, value) {
+  const next = value || undefined;
+  const changed = ids.map(id => [id, selected.get(id)]).filter(([, previous]) => previous !== next);
   if (!changed.length) return;
-  history.push({ ids: changed, insert });
-  for (const id of changed) {
-    if (insert) selected.add(id);
-    else selected.delete(id);
+  history.push(changed);
+  for (const [id] of changed) {
+    if (next === undefined) selected.delete(id);
+    else selected.set(id, next);
   }
   render();
 }
@@ -223,9 +249,9 @@ function queue(ids, insert) {
 function undo() {
   const action = history.pop();
   if (!action) return;
-  for (const id of action.ids) {
-    if (action.insert) selected.delete(id);
-    else selected.add(id);
+  for (const [id, before] of action) {
+    if (before === undefined) selected.delete(id);
+    else selected.set(id, before);
   }
   render();
 }

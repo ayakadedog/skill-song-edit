@@ -41,6 +41,34 @@ assert.equal(owned(shard.save, "mask-shard"), 6);
 assert.equal(prepareEdit(shard.save, single).changes.length, 0);
 encodeCheck(shard.save);
 
+const shotId = "tool:silkshot";
+const silkshotKeys = ["WebShot Forge", "WebShot Architect", "WebShot Weaver"];
+const savedSilkshots = save => save.playerData.Tools.savedData.filter(tool => silkshotKeys.includes(tool.Name));
+const shotBase = structuredClone(original);
+shotBase.playerData.Tools.savedData = shotBase.playerData.Tools.savedData.filter(tool => !silkshotKeys.includes(tool.Name));
+const toolBatch = select(row => row.category === "tools");
+assert.equal(savedSilkshots(prepareEdit(shotBase, toolBatch).save).length, 0);
+for (const key of silkshotKeys) {
+  const updated = prepareEdit(shotBase, new Map([[shotId, key]]));
+  assert.deepEqual(savedSilkshots(updated.save).map(tool => tool.Name), [key]);
+  assert.equal(prepareEdit(updated.save, new Map([[shotId, key]])).changes.length, 0);
+  encodeCheck(updated.save);
+}
+assert.equal(prepareEdit(shotBase, new Map([[shotId, "another tool"]])).changes.length, 0);
+const equippedForge = prepareEdit(shotBase, new Map([[shotId, "WebShot Forge"]])).save;
+savedSilkshots(equippedForge)[0].Data.AmountLeft = 20;
+const forgeSlots = equippedForge.playerData.ToolEquips.savedData[0].Data.Slots;
+forgeSlots[0].EquippedTool = "WebShot Forge";
+equippedForge.playerData.Collectables.savedData.push({
+  Name: "Broken SilkShot", Data: { Amount: 1, IsSeenMask: 1, AmountWhileHidden: 0 },
+});
+const swapped = prepareEdit(equippedForge, new Map([[shotId, "WebShot Weaver"]])).save;
+assert.deepEqual(savedSilkshots(swapped).map(tool => tool.Name), ["WebShot Weaver"]);
+assert.equal(savedSilkshots(swapped)[0].Data.AmountLeft, 8 + 2 * swapped.playerData.ToolPouchUpgrades);
+assert.equal(swapped.playerData.ToolEquips.savedData[0].Data.Slots[0].EquippedTool, "WebShot Weaver");
+assert.equal(swapped.playerData.Collectables.savedData.find(item => item.Name === "Broken SilkShot").Data.Amount, 0);
+assert.equal(swapped.playerData.geo, equippedForge.playerData.geo);
+
 const chosen = select(row => ["flea", "journal", "mementos"].includes(row.category));
 const held = prepareEdit(original, chosen);
 const claimed = prepareEdit(original, chosen, false);

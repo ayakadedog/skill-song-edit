@@ -79,6 +79,11 @@ const fleaRewardKeys = new Map([
   ["Caravan Troupe Leader Fleatopia NPC", 22], ["Flea Charm", 30],
 ]);
 const toolLookup = new Map(tools.map(row => [row[0], row]));
+const silkshotVersions = [
+  { key: "WebShot Forge", label: "熔炉之女版", location: "深坞", capacity: [15, 18, 22, 26, 30] },
+  { key: "WebShot Architect", label: "第十二席建筑师版", location: "圣堡工场", capacity: [12, 15, 18, 21, 24] },
+  { key: "WebShot Weaver", label: "织者原版", location: "费耶山", capacity: [8, 10, 12, 14, 16] },
+];
 const steelSoul = p => p.permadeathMode > 0;
 const named = (group, id) => group?.savedData?.find(entry => entry.Name === id)?.Data;
 const questDone = (p, id) => Boolean(named(p.QuestCompletionData, id)?.IsCompleted);
@@ -169,6 +174,16 @@ function rowsForPieces(p, marks) {
 function rowsForTools(p) {
   return countedTools.map(ids => {
     const preferred = ids.includes("shell-satchel") && steelSoul(p) ? "shell-satchel" : ids[0];
+    if (preferred === "silkshot") {
+      const current = silkshotVersions.filter(version => ownedTool(p, version.key));
+      const detail = current.length ? "当前版本 · " + current.map(version => version.label).join("、")
+        : "选择要写入的修复版本";
+      const options = current.length === 1
+        ? silkshotVersions.filter(version => version !== current[0])
+        : silkshotVersions;
+      return addRow("tool:silkshot", "tools", "丝弹", detail, current.length ? "owned" : "missing",
+        { type: "silkshot", options });
+    }
     const [, title, keys, area, chapter] = toolLookup.get(preferred);
     const alternatives = ids.flatMap(id => toolLookup.get(id)[2]);
     const owned = alternatives.some(id => ownedTool(p, id));
@@ -276,6 +291,28 @@ function giveTool(p, key) {
     { IsUnlocked: true, IsHidden: false, HasBeenSeen: true });
 }
 
+function changeSilkshot(p, version) {
+  const keys = new Set(silkshotVersions.map(item => item.key));
+  const previous = silkshotVersions.find(item => ownedTool(p, item.key));
+  const previousData = previous && named(p.Tools, previous.key);
+  const level = Math.max(0, Math.min(4, Math.trunc(p.ToolPouchUpgrades) || 0));
+  const charges = Math.max(0, Math.min(previousData?.AmountLeft ?? 0, version.capacity[level]));
+  giveTool(p, version.key);
+  const replacement = p.Tools.savedData.find(entry => entry.Name === version.key);
+  replacement.Data.AmountLeft = charges;
+  p.Tools.savedData = p.Tools.savedData.filter(entry => !keys.has(entry.Name) || entry === replacement);
+
+  for (const group of [p.ToolEquips, p.ExtraToolEquips]) {
+    for (const { Data } of group?.savedData ?? []) {
+      for (const slot of Data?.Slots ?? []) {
+        if (keys.has(slot.EquippedTool)) slot.EquippedTool = version.key;
+      }
+    }
+  }
+  const broken = named(p.Collectables, "Broken SilkShot");
+  if (broken?.Amount > 0) broken.Amount -= 1;
+}
+
 function giveMaterial(p, key, count = 1) {
   const units = amount(p, key) + count;
   updateNamed(p, "Collectables", key, { AmountWhileHidden: 0 }, { Amount: units, IsSeenMask: 1 });
@@ -380,7 +417,13 @@ export function prepareEdit(original, selected, keepRewards = true) {
   const deferred = [];
   if (!canEdit(original)) return { save, changes, deferred };
   const rows = inspect(original);
-  const chosen = rows.filter(row => row.state === "missing" && row.operation && selected.has(row.id));
+  const chosen = rows.filter(row => {
+    if (!row.operation || !selected.has(row.id)) return false;
+    if (row.operation.type === "silkshot") {
+      return row.operation.options.some(version => version.key === selected.get?.(row.id));
+    }
+    return row.state === "missing";
+  });
   const p = save.playerData;
   const marks = markMap(save);
   const didFleas = chosen.some(row => row.operation.kind === "flea");
@@ -413,6 +456,12 @@ export function prepareEdit(original, selected, keepRewards = true) {
         changed(row.title);
         break;
       case "tool": giveTool(p, op.key); changed(row.title, "已解锁 · 消耗型工具可在长椅补充"); break;
+      case "silkshot": {
+        const version = op.options.find(item => item.key === selected.get(row.id));
+        changeSilkshot(p, version);
+        changed(row.title, "修复版本 · " + version.label + " · " + version.location);
+        break;
+      }
       case "memento": grantMemento(p, op); changed(row.title, "已获得 · 可在钟居陈列"); break;
       case "journal": {
         let record = journalRecords.get(op.key);

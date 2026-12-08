@@ -27,10 +27,10 @@
 [hidden] { display: none !important; }
 body { margin: 0; color: var(--text); background: var(--canvas); }
 h1, h2, p, dl, dd { margin: 0; }
-button, input { font: inherit; }
+button, input, select { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: default; }
-button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
 code { font: .9em / 1.5 ui-monospace, Consolas, monospace; color: #33465e; }
 
 .sidebar {
@@ -348,6 +348,18 @@ input[type="checkbox"] { accent-color: var(--blue); width: 1rem; height: 1rem; m
 .item-copy strong { font-weight: 650; overflow-wrap: anywhere; }
 .item-copy p { margin-top: .18rem; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
 .item-copy p:empty, .status:empty { display: none; }
+.tool-variant {
+  display: block;
+  max-width: 100%;
+  min-height: 2rem;
+  margin-top: .5rem;
+  padding: .2rem .55rem;
+  border: 1px solid var(--control);
+  border-radius: .4rem;
+  background: var(--surface);
+  color: var(--text);
+  font-size: .85rem;
+}
 .status {
   display: inline-block;
   max-width: 100%;
@@ -1456,6 +1468,11 @@ const fleaRewardKeys = new Map([
   ["Caravan Troupe Leader Fleatopia NPC", 22], ["Flea Charm", 30],
 ]);
 const toolLookup = new Map(tools.map(row => [row[0], row]));
+const silkshotVersions = [
+  { key: "WebShot Forge", label: "熔炉之女版", location: "深坞", capacity: [15, 18, 22, 26, 30] },
+  { key: "WebShot Architect", label: "第十二席建筑师版", location: "圣堡工场", capacity: [12, 15, 18, 21, 24] },
+  { key: "WebShot Weaver", label: "织者原版", location: "费耶山", capacity: [8, 10, 12, 14, 16] },
+];
 const steelSoul = p => p.permadeathMode > 0;
 const named = (group, id) => group?.savedData?.find(entry => entry.Name === id)?.Data;
 const questDone = (p, id) => Boolean(named(p.QuestCompletionData, id)?.IsCompleted);
@@ -1546,6 +1563,16 @@ function rowsForPieces(p, marks) {
 function rowsForTools(p) {
   return countedTools.map(ids => {
     const preferred = ids.includes("shell-satchel") && steelSoul(p) ? "shell-satchel" : ids[0];
+    if (preferred === "silkshot") {
+      const current = silkshotVersions.filter(version => ownedTool(p, version.key));
+      const detail = current.length ? "当前版本 · " + current.map(version => version.label).join("、")
+        : "选择要写入的修复版本";
+      const options = current.length === 1
+        ? silkshotVersions.filter(version => version !== current[0])
+        : silkshotVersions;
+      return addRow("tool:silkshot", "tools", "丝弹", detail, current.length ? "owned" : "missing",
+        { type: "silkshot", options });
+    }
     const [, title, keys, area, chapter] = toolLookup.get(preferred);
     const alternatives = ids.flatMap(id => toolLookup.get(id)[2]);
     const owned = alternatives.some(id => ownedTool(p, id));
@@ -1653,6 +1680,28 @@ function giveTool(p, key) {
     { IsUnlocked: true, IsHidden: false, HasBeenSeen: true });
 }
 
+function changeSilkshot(p, version) {
+  const keys = new Set(silkshotVersions.map(item => item.key));
+  const previous = silkshotVersions.find(item => ownedTool(p, item.key));
+  const previousData = previous && named(p.Tools, previous.key);
+  const level = Math.max(0, Math.min(4, Math.trunc(p.ToolPouchUpgrades) || 0));
+  const charges = Math.max(0, Math.min(previousData?.AmountLeft ?? 0, version.capacity[level]));
+  giveTool(p, version.key);
+  const replacement = p.Tools.savedData.find(entry => entry.Name === version.key);
+  replacement.Data.AmountLeft = charges;
+  p.Tools.savedData = p.Tools.savedData.filter(entry => !keys.has(entry.Name) || entry === replacement);
+
+  for (const group of [p.ToolEquips, p.ExtraToolEquips]) {
+    for (const { Data } of group?.savedData ?? []) {
+      for (const slot of Data?.Slots ?? []) {
+        if (keys.has(slot.EquippedTool)) slot.EquippedTool = version.key;
+      }
+    }
+  }
+  const broken = named(p.Collectables, "Broken SilkShot");
+  if (broken?.Amount > 0) broken.Amount -= 1;
+}
+
 function giveMaterial(p, key, count = 1) {
   const units = amount(p, key) + count;
   updateNamed(p, "Collectables", key, { AmountWhileHidden: 0 }, { Amount: units, IsSeenMask: 1 });
@@ -1757,7 +1806,13 @@ function prepareEdit(original, selected, keepRewards = true) {
   const deferred = [];
   if (!canEdit(original)) return { save, changes, deferred };
   const rows = inspect(original);
-  const chosen = rows.filter(row => row.state === "missing" && row.operation && selected.has(row.id));
+  const chosen = rows.filter(row => {
+    if (!row.operation || !selected.has(row.id)) return false;
+    if (row.operation.type === "silkshot") {
+      return row.operation.options.some(version => version.key === selected.get?.(row.id));
+    }
+    return row.state === "missing";
+  });
   const p = save.playerData;
   const marks = markMap(save);
   const didFleas = chosen.some(row => row.operation.kind === "flea");
@@ -1790,6 +1845,12 @@ function prepareEdit(original, selected, keepRewards = true) {
         changed(row.title);
         break;
       case "tool": giveTool(p, op.key); changed(row.title, "已解锁 · 消耗型工具可在长椅补充"); break;
+      case "silkshot": {
+        const version = op.options.find(item => item.key === selected.get(row.id));
+        changeSilkshot(p, version);
+        changed(row.title, "修复版本 · " + version.label + " · " + version.location);
+        break;
+      }
       case "memento": grantMemento(p, op); changed(row.title, "已获得 · 可在钟居陈列"); break;
       case "journal": {
         let record = journalRecords.get(op.key);
@@ -1895,7 +1956,7 @@ const feedback = byId("feedback");
 const drop = byId("drop");
 const dialog = byId("preview");
 const keep = byId("keep-rewards");
-const selected = new Set();
+const selected = new Map();
 const history = [];
 const defaultStatuses = { owned: "已收集", missing: "未收集", unknown: "待确认", pending: "已加入改动" };
 const menuGroupStarts = new Map([
@@ -1993,7 +2054,8 @@ function stats() {
 }
 
 function editable(row) {
-  return canEdit(source.json) && row.state === "missing" && Boolean(row.operation);
+  return canEdit(source.json) && Boolean(row.operation)
+    && (row.state === "missing" || row.operation.type === "silkshot");
 }
 
 function rowNode(row, preview = false) {
@@ -2007,6 +2069,28 @@ function rowNode(row, preview = false) {
   const button = tr.querySelector("button");
   if (preview) {
     tr.querySelector(".action-cell").remove();
+  } else if (editable(row) && row.operation.type === "silkshot") {
+    const dropdown = element("select", "", "tool-variant");
+    dropdown.setAttribute("aria-label", "丝弹修复版本");
+    dropdown.dataset.item = row.id;
+    const placeholder = element("option", "选择修复版本");
+    placeholder.value = "";
+    dropdown.append(placeholder);
+    for (const { key, label, location } of row.operation.options) {
+      const option = element("option", label + " · " + location);
+      option.value = key;
+      dropdown.append(option);
+    }
+    dropdown.value = selected.get(row.id) ?? "";
+    dropdown.addEventListener("change", () => queue([row.id], dropdown.value));
+    tr.querySelector(".item-copy").append(dropdown);
+    if (pending) {
+      button.textContent = "移除";
+      button.setAttribute("aria-label", "移除 丝弹");
+      button.addEventListener("click", () => queue([row.id], false));
+    } else {
+      button.remove();
+    }
   } else if (editable(row)) {
     button.dataset.item = row.id;
     button.textContent = pending ? "移除" : "补齐";
@@ -2056,7 +2140,8 @@ function updateList() {
   document.querySelector(".filters").hidden = category === "overview";
   byId("item-heading").textContent = category === "overview" ? "分类" : "项目";
   byId("state-heading").textContent = category === "overview" ? "收集进度" : "状态";
-  const available = allCategory.filter(row => editable(row) && !selected.has(row.id));
+  const available = allCategory.filter(row => editable(row)
+    && row.operation.type !== "silkshot" && !selected.has(row.id));
   batch.hidden = category === "overview" || category === "inventory" || !canEdit(source.json);
   batch.disabled = !available.length;
   batch.textContent = ["mementos", "journal"].includes(category)
@@ -2076,7 +2161,7 @@ function updateList() {
     items.insertRow().append(cell);
   }
   if (focusedItem) {
-    const target = Array.from(items.querySelectorAll("button")).find(button => button.dataset.item === focusedItem);
+    const target = Array.from(items.querySelectorAll("[data-item]")).find(control => control.dataset.item === focusedItem);
     target?.focus({ preventScroll: true });
   }
 }
@@ -2086,6 +2171,7 @@ function sectionDetails(id) {
   if (id === "inventory") return "查看背包持有量和已经接受的任务。";
   const [done, total] = categoryCount(id);
   const count = done + " / " + total + " 已记录";
+  if (id === "tools") return count + " · 丝弹需单独选择修复版本";
   if (id === "memory-locket") {
     const { lockets, locketTotal } = overview(source.json, rows);
     const used = Math.max(0, locketTotal - lockets);
@@ -2097,13 +2183,14 @@ function sectionDetails(id) {
   return count;
 }
 
-function queue(ids, insert) {
-  const changed = ids.filter(id => selected.has(id) !== insert);
+function queue(ids, value) {
+  const next = value || undefined;
+  const changed = ids.map(id => [id, selected.get(id)]).filter(([, previous]) => previous !== next);
   if (!changed.length) return;
-  history.push({ ids: changed, insert });
-  for (const id of changed) {
-    if (insert) selected.add(id);
-    else selected.delete(id);
+  history.push(changed);
+  for (const [id] of changed) {
+    if (next === undefined) selected.delete(id);
+    else selected.set(id, next);
   }
   render();
 }
@@ -2111,9 +2198,9 @@ function queue(ids, insert) {
 function undo() {
   const action = history.pop();
   if (!action) return;
-  for (const id of action.ids) {
-    if (action.insert) selected.delete(id);
-    else selected.add(id);
+  for (const [id, before] of action) {
+    if (before === undefined) selected.delete(id);
+    else selected.set(id, before);
   }
   render();
 }
@@ -2334,6 +2421,7 @@ render();
 - Silksong Tracker: https://github.com/th3r3dfox/silksong-tracker
 - 中文图鉴名称索引: https://github.com/Lu-Jiejie/hk-silksong-savegame-analyzer-zh
 - 游戏存档写入方式对照: https://github.com/homothetyhk/ItemChanger.Silksong
+- 丝弹三种修复版和弹容量: https://hollowknight.wiki/w/Silkshot
 - Hollow Knight Wiki: https://hollowknight.wiki/w/Save_Data_(Silksong)
   Game facts cross-checked against entries listed there. Game text and names belong to their respective owners.
 
