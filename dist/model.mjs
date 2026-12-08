@@ -3,7 +3,8 @@ import { journalNames } from "./journal-zh.mjs";
 
 export const categories = [
   ["overview", "收集概览"],
-  ["abilities", "技能与丝技"],
+  ["abilities", "技能"],
+  ["silk-skills", "丝技"],
   ["tools", "可装备工具"],
   ["mask-shard", "面具碎片"],
   ["spool-fragment", "丝轴碎片"],
@@ -251,7 +252,7 @@ export function inspect(save) {
   const marks = markMap(save);
   return [
     ...abilityCatalog.map(([title, flag, seen, tool, location]) =>
-      addRow("ability:" + flag, "abilities", title, location + " · " + flag,
+      addRow("ability:" + flag, tool ? "silk-skills" : "abilities", title, location + " · " + flag,
         p[flag] === true ? "owned" : typeof p[flag] === "boolean" ? "missing" : "unknown",
         typeof p[flag] === "boolean" ? { type: "ability", key: flag, seen, tool } : null)),
     ...rowsForTools(p),

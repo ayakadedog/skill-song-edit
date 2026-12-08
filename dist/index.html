@@ -10,49 +10,61 @@
 </head>
 <body>
   <aside class="sidebar">
-    <div class="brand"><span class="brand-mark" aria-hidden="true">丝</span><div><strong>丝之歌</strong><small>存档编辑器</small></div></div>
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <div><strong>丝之歌</strong><small>存档编辑器</small></div>
+    </div>
     <nav id="categories" aria-label="收集分类"></nav>
-    <div class="privacy"><span class="dot"></span> 文件在浏览器内处理</div>
+    <div class="privacy"><span class="dot" aria-hidden="true"></span> 文件在浏览器内处理</div>
   </aside>
   <main>
     <header class="topbar">
-      <div id="file-summary">PC 存档工具</div>
+      <div class="current-save">
+        <span class="file-mark" aria-hidden="true"></span>
+        <span id="file-summary">未导入存档</span>
+        <span id="save-version" class="file-tag" hidden></span>
+        <span id="save-mode" class="file-mode" hidden></span>
+      </div>
       <div class="top-actions">
-        <button id="backup" class="quiet" type="button" hidden>下载原档备份</button>
-        <button id="choose" class="secondary" type="button" hidden>打开存档</button>
+        <button id="backup" class="secondary" type="button" hidden>下载原档备份</button>
+        <button id="choose" class="primary" type="button" hidden>打开存档</button>
       </div>
     </header>
     <input id="file" type="file" accept=".dat,.bak1,.bak,application/octet-stream" hidden>
     <div id="feedback" role="status" aria-live="polite"></div>
     <section id="welcome" class="welcome">
-      <div class="intro">
-        <p class="kicker">空洞骑士 · 丝之歌</p>
-        <h1>读懂你的存档</h1>
-        <p>找出漏掉的收集项，选择改动，再下载新的 <code>.dat</code>。</p>
+      <header class="intro">
+        <h1>导入存档</h1>
+        <p>查看收集进度，编辑缺项并下载修改后的存档。</p>
+      </header>
+      <div class="import-card">
+        <button id="drop" type="button" class="drop">
+          <span class="upload-mark" aria-hidden="true"><i></i></span>
+          <strong>点击选择或拖入存档文件</strong>
+          <span>支持 PC 槽位文件，例如 <code>user1.dat</code></span>
+        </button>
+        <dl class="import-details">
+          <div><dt>编辑版本</dt><dd><code>1.0.30000</code></dd></div>
+          <div><dt>原档备份</dt><dd>导入后可下载</dd></div>
+        </dl>
       </div>
-      <button id="drop" type="button" class="drop">
-        <span class="upload-mark" aria-hidden="true">＋</span>
-        <strong>选择或拖入存档</strong>
-        <span>支持 PC 槽位文件，例如 <code>user1.dat</code></span>
-      </button>
-      <ul class="capabilities">
-        <li><strong>逐项检查</strong><span>技能、工具、碎片与跳蚤</span></li>
-        <li><strong>批量补齐</strong><span>忆痕与猎人图鉴</span></li>
-        <li><strong>保存副本</strong><span>预览改动及领奖方式</span></li>
-      </ul>
     </section>
     <section id="workspace" class="workspace" hidden>
       <div id="stats" class="stats" aria-label="存档摘要"></div>
-      <section id="collection" aria-labelledby="category-title">
+      <section id="collection" class="collection" aria-labelledby="category-title">
         <header class="section-head">
           <div><h1 id="category-title">收集概览</h1><p id="category-note"></p></div>
           <div class="section-actions"><button type="button" class="primary" id="batch">补齐本类</button></div>
         </header>
         <div class="filters">
-          <input id="search" type="search" aria-label="搜索项目" placeholder="搜索名称、区域或编号">
+          <div class="search-field"><input id="search" type="search" aria-label="搜索项目" placeholder="搜索名称、区域或编号"></div>
           <label><input id="missing" type="checkbox"> 只看缺项</label>
         </div>
-        <ul id="items" class="items"></ul>
+        <table class="data-table" aria-labelledby="category-title">
+          <colgroup><col><col class="state-col"><col class="action-col"></colgroup>
+          <thead><tr><th scope="col" id="item-heading">收集分类</th><th scope="col" id="state-heading">进度</th><th scope="col">操作</th></tr></thead>
+          <tbody id="items"></tbody>
+        </table>
       </section>
     </section>
     <div id="changes" class="changes" hidden>
@@ -61,16 +73,26 @@
       <button id="review" class="primary" type="button">预览并下载</button>
     </div>
   </main>
-  <dialog id="preview">
+  <dialog id="preview" aria-labelledby="preview-title">
     <form method="dialog" class="dialog-shell">
-      <header class="dialog-head"><div><h2>导出预览</h2><p id="export-label"></p></div><button value="close" class="secondary" aria-label="关闭预览">关闭</button></header>
+      <header class="dialog-head"><div><h2 id="preview-title">导出预览</h2><p id="export-label"></p></div><button value="close" class="icon-button" aria-label="关闭预览">×</button></header>
       <div id="reward-control"><label><input id="keep-rewards" type="checkbox" checked> 保留在游戏内领取</label><p>取消勾选后，一并发放符合条件且已核对的奖励。</p></div>
-      <ul id="preview-list" class="items"></ul>
-      <footer class="dialog-foot"><button id="download" type="button" class="primary">下载新版 .dat</button></footer>
+      <div class="preview-content">
+        <table class="data-table preview-table" aria-label="存档改动">
+          <colgroup><col><col class="state-col"></colgroup>
+          <thead><tr><th scope="col">改动项目</th><th scope="col">状态</th></tr></thead>
+          <tbody id="preview-list"></tbody>
+        </table>
+      </div>
+      <footer class="dialog-foot"><button value="close" class="secondary" type="submit">取消</button><button id="download" type="button" class="primary">下载新版 .dat</button></footer>
     </form>
   </dialog>
   <template id="row">
-    <li class="item"><div class="item-copy"><strong></strong><p></p></div><span class="status"></span><button type="button" class="secondary"></button></li>
+    <tr class="item">
+      <td class="item-copy"><strong></strong><p></p></td>
+      <td class="status-cell"><span class="status"></span></td>
+      <td class="action-cell"><button type="button" class="text-button"></button></td>
+    </tr>
   </template>
 </body>
 </html>

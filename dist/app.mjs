@@ -10,6 +10,12 @@ const keep = byId("keep-rewards");
 const selected = new Set();
 const history = [];
 const defaultStatuses = { owned: "已收集", missing: "未收集", unknown: "待确认", pending: "已加入改动" };
+const menuGroupStarts = new Map([
+  ["overview", ""],
+  ["abilities", "技能与装备"],
+  ["mask-shard", "收集与强化"],
+  ["mementos", "收藏与记录"],
+]);
 
 let source;
 let rows = [];
@@ -35,21 +41,36 @@ function categoryCount(id) {
 
 function navigation() {
   const container = byId("categories");
+  const { scrollLeft, scrollTop } = container;
+  const focusedCategory = document.activeElement?.dataset.category;
   const fragment = document.createDocumentFragment();
+  let group;
+  let focusedButton;
   for (const [id, label] of categories) {
+    if (menuGroupStarts.has(id)) {
+      group = element("div", "", "nav-group");
+      const heading = menuGroupStarts.get(id);
+      if (heading) group.append(element("p", heading, "nav-group-title"));
+      fragment.append(group);
+    }
     const button = element("button");
     button.type = "button";
+    button.dataset.category = id;
     button.disabled = !source;
     button.append(element("span", label));
-    if (category === id) button.setAttribute("aria-current", "page");
+    if (source && category === id) button.setAttribute("aria-current", "page");
     if (source && id !== "overview" && id !== "inventory") {
       const [done, total] = categoryCount(id);
       button.append(element("small", done + "/" + total));
     }
     button.addEventListener("click", () => selectCategory(id));
-    fragment.append(button);
+    if (id === focusedCategory) focusedButton = button;
+    group.append(button);
   }
   container.replaceChildren(fragment);
+  container.scrollLeft = scrollLeft;
+  container.scrollTop = scrollTop;
+  focusedButton?.focus({ preventScroll: true });
 }
 
 function selectCategory(id) {
@@ -57,6 +78,7 @@ function selectCategory(id) {
   byId("search").value = "";
   byId("missing").checked = false;
   render();
+  window.scrollTo(0, 0);
 }
 
 function stats() {
@@ -67,54 +89,69 @@ function stats() {
     ["章节", "第 " + data.chapter + " 幕"],
     ["最高生命", data.masks ? data.masks + " 格" : "未知"],
   ];
-  byId("stats").replaceChildren(...values.map(([label, amount]) => {
+  byId("stats").replaceChildren(...values.map(([label, amount], index) => {
     const card = element("div", "", "stat");
-    card.append(element("small", label), element("strong", amount));
+    const heading = element("div", "", "stat-label");
+    const mark = element("span", "", "stat-icon");
+    mark.dataset.icon = ["progress", "time", "chapter", "health"][index];
+    mark.setAttribute("aria-hidden", "true");
+    heading.append(mark, element("span", label));
+    card.append(heading, element("strong", amount));
     return card;
   }));
-  byId("file-summary").textContent = [source.name, data.version, data.mode].join(" · ");
+  byId("file-summary").textContent = source.name;
+  byId("save-version").textContent = data.version;
+  byId("save-mode").textContent = data.mode;
 }
 
 function editable(row) {
   return canEdit(source.json) && row.state === "missing" && Boolean(row.operation);
 }
 
-function rowNode(row) {
-  const li = byId("row").content.firstElementChild.cloneNode(true);
-  li.querySelector("strong").textContent = row.title;
-  li.querySelector("p").textContent = row.detail;
-  const status = li.querySelector(".status");
+function rowNode(row, preview = false) {
+  const tr = byId("row").content.firstElementChild.cloneNode(true);
+  tr.querySelector("strong").textContent = row.title;
+  tr.querySelector("p").textContent = row.detail;
+  const status = tr.querySelector(".status");
   const pending = selected.has(row.id);
   status.dataset.state = pending ? "pending" : row.state;
   status.textContent = pending ? defaultStatuses.pending : row.statusText ?? defaultStatuses[row.state];
-  const button = li.querySelector("button");
-  if (editable(row)) {
+  const button = tr.querySelector("button");
+  if (preview) {
+    tr.querySelector(".action-cell").remove();
+  } else if (editable(row)) {
+    button.dataset.item = row.id;
     button.textContent = pending ? "移除" : "补齐";
     button.setAttribute("aria-label", button.textContent + " " + row.title);
     button.addEventListener("click", () => queue([row.id], !pending));
   } else {
     button.remove();
   }
-  return li;
+  return tr;
 }
 
 function overviewItems() {
   return categories.slice(1).map(([id, label]) => {
     const [done, total] = categoryCount(id);
-    const li = byId("row").content.firstElementChild.cloneNode(true);
-    li.querySelector("strong").textContent = label;
+    const tr = byId("row").content.firstElementChild.cloneNode(true);
+    tr.querySelector("strong").textContent = label;
     const pending = rows.filter(row => row.category === id && selected.has(row.id)).length;
-    li.querySelector("p").textContent = pending ? pending + " 项待导出" : "";
-    const status = li.querySelector(".status");
+    tr.querySelector("p").textContent = pending ? pending + " 项待导出" : "";
+    const status = tr.querySelector(".status");
     if (id !== "inventory") {
-      status.textContent = done + " / " + total;
-      status.dataset.state = done === total ? "owned" : "missing";
+      const progress = element("progress", "", "collection-progress");
+      progress.value = done;
+      progress.max = total || 1;
+      progress.setAttribute("aria-label", label + "收集进度");
+      const summary = element("div", "", "progress-cell");
+      summary.append(progress, element("span", done + " / " + total));
+      status.replaceWith(summary);
     }
-    const button = li.querySelector("button");
+    const button = tr.querySelector("button");
     button.textContent = "查看";
     button.setAttribute("aria-label", "查看 " + label);
     button.addEventListener("click", () => selectCategory(id));
-    return li;
+    return tr;
   });
 }
 
@@ -124,10 +161,13 @@ function updateList() {
   const onlyMissing = byId("missing").checked;
   const batch = byId("batch");
   const items = byId("items");
+  const focusedItem = document.activeElement?.dataset.item;
   const allCategory = rows.filter(row => row.category === category);
   byId("category-title").textContent = categories.find(([id]) => id === category)[1];
   byId("category-note").textContent = sectionDetails(category);
   document.querySelector(".filters").hidden = category === "overview";
+  byId("item-heading").textContent = category === "overview" ? "分类" : "项目";
+  byId("state-heading").textContent = category === "overview" ? "收集进度" : "状态";
   const available = allCategory.filter(row => editable(row) && !selected.has(row.id));
   batch.hidden = category === "overview" || category === "inventory" || !canEdit(source.json);
   batch.disabled = !available.length;
@@ -141,8 +181,16 @@ function updateList() {
   }
   const filtered = allCategory.filter(row => (!onlyMissing || row.state !== "owned")
     && (!search || (row.title + " " + row.detail).toLowerCase().includes(search)));
-  items.replaceChildren(...filtered.map(rowNode));
-  if (!filtered.length) items.append(element("li", "没有符合筛选条件的记录。", "empty"));
+  items.replaceChildren(...filtered.map(row => rowNode(row)));
+  if (!filtered.length) {
+    const cell = element("td", "没有符合筛选条件的记录。", "empty");
+    cell.colSpan = 3;
+    items.insertRow().append(cell);
+  }
+  if (focusedItem) {
+    const target = Array.from(items.querySelectorAll("button")).find(button => button.dataset.item === focusedItem);
+    target?.focus({ preventScroll: true });
+  }
 }
 
 function sectionDetails(id) {
@@ -188,6 +236,8 @@ function render() {
   byId("workspace").hidden = !source;
   byId("choose").hidden = !source;
   byId("backup").hidden = !source;
+  byId("save-version").hidden = !source;
+  byId("save-mode").hidden = !source;
   byId("changes").hidden = !selected.size && !history.length;
   byId("undo").disabled = !history.length;
   byId("review").disabled = !selected.size;
@@ -246,10 +296,10 @@ function updatePreview() {
   const { changes, deferred } = prepareEdit(source.json, selected, keep.checked);
   byId("export-label").textContent = editedName() + " · " + changes.length + " 项将写入"
     + (deferred.length ? " · " + deferred.length + " 项留待游戏内处理或补足条件" : "");
-  const all = [...changes.map(item => ({ ...item, state: "pending" })),
+  const all = [...changes.map(item => ({ ...item, state: "pending", statusText: "将写入" })),
     ...deferred.map(item => ({ ...item, state: "unknown", statusText: "暂未写入" }))];
   const list = byId("preview-list");
-  list.replaceChildren(...all.map(rowNode));
+  list.replaceChildren(...all.map(row => rowNode(row, true)));
   byId("download").disabled = !changes.length;
 }
 

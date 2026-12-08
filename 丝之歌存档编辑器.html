@@ -6,119 +6,458 @@
   <meta name="description" content="在浏览器内查看和修改《空洞骑士：丝之歌》PC 存档。">
   <title>丝之歌存档编辑器</title>
   <style>
-* { box-sizing: border-box; }
 :root {
-  color-scheme: dark;
-  --bg: #14141a;
-  --rail: #19181f;
-  --surface: #1f1e27;
-  --edge: #34313e;
-  --text: #f3edf6;
-  --muted: #bbb2c5;
-  --accent: #ff6d86;
-  --accent-ink: #27141d;
-  --mint: #84d9b7;
-  --gold: #f0c482;
-  --rail-width: 16.25rem;
-  font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
-  font-size: 16px;
-  line-height: 1.55;
+  color-scheme: light;
+  --canvas: #f5f7fa;
+  --surface: #fff;
+  --text: #182230;
+  --muted: #526071;
+  --subtle: #647184;
+  --line: #e8ecf1;
+  --control: #d7dce4;
+  --blue: #1677ff;
+  --blue-text: #0958d9;
+  --blue-soft: #e6f4ff;
+  --rail: 14.5rem;
+  --page-gutter: clamp(1.25rem, 3.2vw, 2.75rem);
+  --page-width: 77rem;
+  font: 16px / 1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
 }
+* { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; background: var(--bg); color: var(--text); }
-body, dialog { color: var(--text); }
+body { margin: 0; color: var(--text); background: var(--canvas); }
+h1, h2, p, dl, dd { margin: 0; }
 button, input { font: inherit; }
 button { cursor: pointer; }
-button:disabled { cursor: default; opacity: .48; }
-button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid #ffc1cf; outline-offset: 3px; }
-code { font-family: ui-monospace, Consolas, monospace; color: #f4c5d5; }
-.sidebar { position: fixed; inset: 0 auto 0 0; width: var(--rail-width); display: flex; flex-direction: column; background: var(--rail); border-right: 1px solid var(--edge); padding: 1.5rem 1rem 1.15rem; }
-.brand { display: flex; gap: .75rem; align-items: center; padding: 0 .45rem 1.45rem; }
-.brand-mark { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid #a93c5b; border-radius: .75rem; background: #422437; color: #ffadbd; font-size: 1.45rem; font-family: "Microsoft YaHei", sans-serif; }
-.brand strong { display: block; font-size: 1.08rem; line-height: 1.25; }
-.brand small { color: var(--muted); font-size: .82rem; }
-nav { display: grid; align-content: start; gap: .18rem; overflow: auto; }
-nav button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: .65rem; min-height: 2.5rem; border: 0; border-radius: .5rem; background: transparent; padding: .35rem .65rem; text-align: left; color: var(--muted); font-size: .92rem; }
-nav button:not(:disabled):hover { background: #2a2633; color: var(--text); }
-nav button[aria-current="page"] { color: #ffb6c4; background: #392637; }
-nav button small { font-size: .77rem; color: inherit; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.privacy { margin-top: auto; padding: .9rem .45rem 0; color: var(--muted); font-size: .85rem; }
-.dot { height: .45rem; width: .45rem; background: var(--mint); border-radius: 50%; display: inline-block; margin-right: .25rem; vertical-align: .12em; }
-main { margin-left: var(--rail-width); min-width: 0; }
-.topbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 4.25rem; padding: .65rem clamp(1.1rem, 3.5vw, 3.25rem); border-bottom: 1px solid var(--edge); color: var(--muted); }
-#file-summary { overflow-wrap: anywhere; }
-.top-actions, .section-actions { display: flex; align-items: center; gap: .65rem; flex-shrink: 0; }
-.primary, .secondary, .quiet { padding: .52rem .88rem; border-radius: .5rem; border: 1px solid transparent; font-size: .9rem; font-weight: 650; min-height: 2.5rem; }
-.primary { color: var(--accent-ink); background: var(--accent); }
-.primary:hover:enabled { background: #ff9aab; }
-.secondary { background: #2a2733; color: var(--text); border-color: #494252; }
-.secondary:hover:enabled, .quiet:hover:enabled { background: #443346; }
-.quiet { color: var(--muted); background: transparent; }
-#feedback:not(:empty) { max-width: 70rem; margin: 1rem auto 0; width: calc(100% - 2.5rem); padding: .75rem 1rem; border-radius: .6rem; background: var(--surface); border: 1px solid var(--edge); }
-#feedback[data-error="true"] { border-color: #9c5060; color: #ffc0ca; }
-.welcome, .workspace { max-width: 75rem; margin: auto; padding: clamp(1.1rem, 4vw, 3.5rem); }
-.welcome { padding-top: clamp(2.2rem, 9vh, 6rem); }
-.kicker { color: #ffa3b6; font-size: .9rem; font-weight: 700; letter-spacing: .12em; }
-h1, h2, p { margin: 0; }
-.intro h1 { font-size: clamp(2.4rem, 6vw, 4.4rem); line-height: 1.14; letter-spacing: -.045em; margin: .55rem 0 .9rem; }
-.intro p:last-child { color: var(--muted); font-size: 1.08rem; }
-.drop { display: grid; justify-items: center; align-content: center; gap: .55rem; width: 100%; min-height: 15.5rem; border-radius: .85rem; margin: 2.15rem 0 1.15rem; padding: 2rem 1rem; border: 1px dashed #ba657e; background: radial-gradient(ellipse at 50% 25%, #402638, var(--surface) 75%); color: var(--text); text-align: center; }
-.drop:hover, .drop.dragging { border-color: #ffadb9; background: radial-gradient(ellipse at 50% 25%, #543149, #26222f 75%); }
-.drop strong { font-size: 1.25rem; }
-.drop span:last-child { color: var(--muted); }
-.upload-mark { display: grid; place-items: center; width: 3rem; height: 3rem; border: 1px solid #b66580; border-radius: .8rem; color: #ffb0c1; font-size: 1.65rem; margin-bottom: .4rem; }
-.capabilities { display: grid; grid-template-columns: repeat(3, 1fr); list-style: none; gap: .9rem; padding: 0; margin: 0; }
-.capabilities li, .stat { display: grid; gap: .18rem; padding: .95rem 1.05rem; background: var(--surface); border: 1px solid var(--edge); border-radius: .65rem; }
-.capabilities span, .stat small { color: var(--muted); font-size: .86rem; }
-.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; margin-bottom: 2rem; }
-.stat strong { font-size: clamp(1.05rem, 2.5vw, 1.6rem); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.workspace { padding-bottom: 7rem; }
-.section-head, .dialog-head, .dialog-foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-.section-head h1 { font-size: clamp(1.7rem, 3vw, 2.75rem); line-height: 1.2; }
-.section-head p, .dialog-head p { color: var(--muted); margin-top: .32rem; }
-.filters { margin: 1.1rem 0; display: flex; align-items: center; flex-wrap: wrap; gap: .8rem; }
-.filters input[type="search"] { background: var(--surface); color: var(--text); border: 1px solid var(--edge); border-radius: .5rem; padding: .54rem .72rem; width: min(100%, 22rem); }
-.filters label, #reward-control label { cursor: pointer; }
-input[type="checkbox"] { accent-color: var(--accent); width: 1.08rem; height: 1.08rem; vertical-align: -.16em; }
-.items { display: grid; gap: .42rem; list-style: none; margin: 0; padding: 0; }
-.item { display: grid; grid-template-columns: minmax(0, 1fr) max-content max-content; align-items: center; gap: .65rem; padding: .7rem .75rem; border: 1px solid var(--edge); border-radius: .56rem; background: var(--surface); }
-.item-copy p { color: var(--muted); font-size: .87rem; overflow-wrap: anywhere; }
-.status { color: var(--muted); font-size: .81rem; }
-.status[data-state="owned"] { color: var(--mint); }
-.status[data-state="pending"] { color: #ffc0d0; }
-.status[data-state="unknown"], .status[data-state="missing"] { color: var(--gold); }
-.item button { padding: .28rem .65rem; min-height: 2.15rem; }
-.changes { position: fixed; inset: auto 0 0 var(--rail-width); display: flex; align-items: center; gap: .6rem; background: #211d27; border-top: 1px solid var(--edge); padding: .75rem clamp(1.1rem, 3.5vw, 3.25rem); }
-.changes span { margin-right: auto; }
-dialog { width: min(48rem, calc(100% - 1.5rem)); max-height: 90dvh; padding: 0; background: var(--bg); border: 1px solid #594354; border-radius: .85rem; }
-dialog::backdrop { background: #0e0a12d9; }
-.dialog-shell { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; max-height: 89dvh; }
-.dialog-head, .dialog-foot, #reward-control { padding: .85rem 1.2rem; }
-.dialog-foot { justify-content: flex-end; border-top: 1px solid var(--edge); }
-#reward-control { background: var(--surface); }
-#reward-control p { color: var(--muted); font-size: .88rem; }
-#preview-list { padding: .8rem 1.2rem; overflow: auto; }
-#preview-list .item { grid-template-columns: 1fr max-content; }
-.empty { padding: 1rem; color: var(--muted); border: 1px dashed var(--edge); border-radius: .5rem; }
-@media (max-width: 800px) {
-  .sidebar { position: static; width: auto; padding: .85rem 1rem; border-right: 0; border-bottom: 1px solid var(--edge); display: block; }
-  .brand { padding: 0 0 .6rem; }
-  nav { display: flex; overflow: auto; }
-  nav button { width: auto; white-space: nowrap; }
-  .privacy { display: none; }
-  main { margin: 0; }
+button:disabled { cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+code { font: .9em / 1.5 ui-monospace, Consolas, monospace; color: #33465e; }
+
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  width: var(--rail);
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+}
+.brand {
+  min-height: 4.25rem;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .8rem 1.15rem;
+  border-bottom: 1px solid var(--line);
+}
+.brand-mark {
+  display: grid;
+  grid-template-columns: repeat(2, 5px);
+  place-content: center;
+  gap: 3px;
+  flex: 0 0 2.25rem;
+  height: 2.25rem;
+  background: var(--blue);
+  border-radius: .55rem;
+}
+.brand-mark i { width: 5px; height: 5px; border-radius: 1px; background: #fff; }
+.brand-mark i:last-child { opacity: .48; }
+.brand strong { display: block; font-size: 1rem; line-height: 1.2; }
+.brand small { color: var(--subtle); font-size: .79rem; }
+nav { overflow: auto; padding: .85rem .65rem 1rem; scrollbar-width: thin; }
+.nav-group + .nav-group { margin-top: .75rem; }
+.nav-group-title {
+  color: var(--subtle);
+  padding: .25rem .55rem;
+  font-size: .79rem;
+  letter-spacing: .02em;
+}
+nav button {
+  display: flex;
+  width: 100%;
+  min-height: 2.4rem;
+  gap: .5rem;
+  justify-content: space-between;
+  align-items: center;
+  padding: .34rem .6rem;
+  margin: .13rem 0;
+  border: 0;
+  border-radius: .4rem;
+  background: transparent;
+  color: #344255;
+  font-size: .89rem;
+  text-align: left;
+}
+nav button:hover:enabled { color: var(--blue-text); background: #f3f8ff; }
+nav button[aria-current="page"] {
+  color: var(--blue-text);
+  background: var(--blue-soft);
+  font-weight: 650;
+}
+nav button:disabled { color: #8a94a2; }
+nav button small {
+  color: var(--subtle);
+  font-size: .77rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+nav button[aria-current="page"] small { color: var(--blue-text); }
+.privacy {
+  margin-top: auto;
+  padding: .9rem 1.15rem;
+  border-top: 1px solid var(--line);
+  color: var(--subtle);
+  font-size: .81rem;
+  white-space: nowrap;
+}
+.dot { display: inline-block; width: .43rem; height: .43rem; border-radius: 50%; background: #389e0d; margin-right: .25rem; vertical-align: .13em; }
+
+main { margin-left: var(--rail); min-width: 0; }
+.topbar {
+  position: sticky;
+  inset: 0 0 auto;
+  z-index: 2;
+  min-height: 4.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .85rem;
+  padding: .6rem var(--page-gutter);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.current-save, .top-actions, .section-actions { display: flex; align-items: center; gap: .6rem; }
+.current-save { min-width: 0; }
+.top-actions, .section-actions { flex-shrink: 0; }
+#file-summary { color: var(--text); font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.file-mark {
+  position: relative;
+  flex: 0 0 .86rem;
+  height: 1rem;
+  border: 1.5px solid var(--blue);
+  border-radius: .14rem;
+}
+.file-mark::after {
+  content: "";
+  position: absolute;
+  inset: auto .14rem .2rem;
+  height: .22rem;
+  border-block: 1px solid var(--blue);
+}
+.file-tag {
+  color: var(--blue-text);
+  background: var(--blue-soft);
+  padding: .08rem .4rem;
+  border-radius: .25rem;
+  font-size: .78rem;
+  white-space: nowrap;
+}
+.file-mode { color: var(--subtle); font-size: .84rem; white-space: nowrap; }
+
+.primary, .secondary, .quiet, .text-button, .icon-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: .4rem;
+  border: 1px solid transparent;
+  min-height: 2.15rem;
+  padding: .31rem .83rem;
+  font-size: .88rem;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.primary { background: #146eea; color: #fff; box-shadow: 0 2px 0 #053d7f0e; }
+.primary:hover:enabled { background: #0958d9; }
+.secondary { background: var(--surface); color: var(--text); border-color: var(--control); }
+.secondary:hover:enabled { border-color: #69a8ff; color: var(--blue-text); }
+.quiet, .text-button, .icon-button { background: transparent; color: var(--muted); }
+.text-button { color: var(--blue-text); padding-inline: .5rem; }
+.icon-button { padding: 0; width: 2rem; min-height: 2rem; font-size: 1.3rem; line-height: 1; }
+.quiet:hover:enabled, .icon-button:hover:enabled { background: #f1f3f6; color: var(--text); }
+.text-button:hover:enabled { background: #eaf3ff; }
+.primary:disabled, .secondary:disabled { color: #697586; background: #eef0f3; border-color: #e2e6eb; box-shadow: none; }
+.quiet:disabled { color: #909aa7; }
+
+#feedback:not(:empty) {
+  max-width: calc(var(--page-width) - 2 * var(--page-gutter));
+  width: calc(100% - 2 * var(--page-gutter));
+  margin: 1rem auto 0;
+  padding: .7rem .95rem;
+  border: 1px solid #91caff;
+  border-radius: .5rem;
+  background: #e6f4ff;
+  color: #143f75;
+  overflow-wrap: anywhere;
+}
+#feedback[data-error="true"] { border-color: #ffb3af; background: #fff1f0; color: #a8071a; }
+.welcome, .workspace { max-width: var(--page-width); margin-inline: auto; padding: 1.65rem var(--page-gutter) 3rem; }
+.intro h1, .section-head h1 { font-size: 1.42rem; line-height: 1.35; font-weight: 650; }
+.intro p, .section-head p, .dialog-head p { color: var(--muted); font-size: .89rem; margin-top: .28rem; }
+.import-card {
+  max-width: 51rem;
+  margin-top: 1.25rem;
+  padding: 1.3rem;
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+  background: var(--surface);
+}
+.drop {
+  display: grid;
+  width: 100%;
+  min-height: 13.25rem;
+  justify-items: center;
+  align-content: center;
+  gap: .42rem;
+  padding: 1.35rem 1rem;
+  border: 1px dashed #b3c3d6;
+  border-radius: .55rem;
+  background: #fafcff;
+  color: var(--text);
+  text-align: center;
+}
+.drop:hover, .drop.dragging { border-color: var(--blue); background: #f0f7ff; }
+.drop strong { font-size: 1rem; font-weight: 650; }
+.drop span:last-child { color: var(--muted); font-size: .89rem; }
+.upload-mark {
+  position: relative;
+  width: 3rem;
+  height: 3rem;
+  border-radius: .65rem;
+  margin-bottom: .35rem;
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+.upload-mark::before {
+  content: "";
+  position: absolute;
+  inset: auto .8rem .7rem;
+  height: .52rem;
+  border: 2px solid;
+  border-top: 0;
+  border-radius: 0 0 .18rem .18rem;
+}
+.upload-mark::after {
+  content: "";
+  position: absolute;
+  width: .54rem;
+  height: .54rem;
+  top: .8rem;
+  left: 50%;
+  border-top: 2px solid;
+  border-left: 2px solid;
+  transform: translateX(-50%) rotate(45deg);
+}
+.upload-mark i { position: absolute; top: .9rem; left: calc(50% - 1px); width: 2px; height: .82rem; background: currentColor; }
+.import-details { display: flex; flex-wrap: wrap; column-gap: 2rem; row-gap: .35rem; padding: .85rem .1rem 0; font-size: .85rem; }
+.import-details div { display: flex; gap: .6rem; }
+.import-details dt { color: var(--subtle); }
+
+.workspace { padding-bottom: 6rem; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9rem; margin-bottom: 1.15rem; }
+.stat {
+  display: grid;
+  align-content: space-between;
+  gap: .45rem;
+  min-height: 6rem;
+  padding: .85rem 1rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+  background: var(--surface);
+}
+.stat-label { display: flex; align-items: center; gap: .47rem; color: var(--muted); font-size: .85rem; }
+.stat strong { font-size: clamp(1.28rem, 2.25vw, 1.89rem); line-height: 1.18; letter-spacing: -.025em; font-weight: 650; font-variant-numeric: tabular-nums; }
+.stat-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  flex-shrink: 0;
+  border-radius: .35rem;
+  background: var(--blue-soft);
+  color: var(--blue-text);
+}
+.stat-icon::before, .stat-icon::after { content: ""; position: absolute; }
+.stat-icon[data-icon="progress"]::before { width: .63rem; height: .63rem; border: 1.4px solid; border-top-color: transparent; border-radius: 50%; }
+.stat-icon[data-icon="progress"]::after { width: .26rem; height: .26rem; border-radius: 0 100% 0 0; background: currentColor; top: .36rem; right: .37rem; }
+.stat-icon[data-icon="time"] { color: #006d75; background: #e6fffb; }
+.stat-icon[data-icon="time"]::before { width: .63rem; height: .63rem; border: 1.4px solid; border-radius: 50%; }
+.stat-icon[data-icon="time"]::after { width: .22rem; height: .24rem; border-left: 1px solid; border-bottom: 1px solid; transform: translate(.09rem, -.085rem); }
+.stat-icon[data-icon="chapter"] { color: #531dab; background: #f9f0ff; }
+.stat-icon[data-icon="chapter"]::before { width: .61rem; height: .69rem; border: 1.3px solid; border-radius: .08rem; }
+.stat-icon[data-icon="chapter"]::after { width: .26rem; height: .16rem; border-block: 1px solid; }
+.stat-icon[data-icon="health"] { color: #c41d7f; background: #fff0f6; }
+.stat-icon[data-icon="health"]::before { content: "♡"; font-size: 1.12rem; font-weight: 650; }
+
+.collection { border: 1px solid var(--line); border-radius: .65rem; background: var(--surface); overflow: clip; }
+.section-head, .dialog-head, .dialog-foot { display: flex; align-items: center; justify-content: space-between; gap: .7rem; }
+.section-head { min-height: 4.75rem; padding: .94rem 1.2rem; }
+.section-head h1 { font-size: 1.21rem; }
+.filters { display: flex; align-items: center; flex-wrap: wrap; gap: .85rem; padding: 0 1.2rem 1rem; }
+.search-field { position: relative; width: min(100%, 20rem); }
+.search-field::before {
+  content: "";
+  position: absolute;
+  top: .63rem;
+  left: .67rem;
+  width: .51rem;
+  height: .51rem;
+  border: 1.5px solid #5b6b7e;
+  border-radius: 100%;
+  pointer-events: none;
+}
+.search-field::after {
+  content: "";
+  position: absolute;
+  top: 1.19rem;
+  left: 1.21rem;
+  width: .29rem;
+  height: 1.4px;
+  background: #5b6b7e;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.filters input[type="search"] {
+  width: 100%;
+  min-height: 2.18rem;
+  padding: .27rem .66rem .27rem 2rem;
+  border: 1px solid var(--control);
+  border-radius: .4rem;
+  color: var(--text);
+  background: var(--surface);
+  font-size: .88rem;
+}
+.filters label, #reward-control label { cursor: pointer; font-size: .89rem; }
+input[type="checkbox"] { accent-color: var(--blue); width: 1rem; height: 1rem; margin: 0 .15rem 0 0; vertical-align: -.16em; }
+.data-table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: .89rem; }
+.state-col { width: clamp(7rem, 19vw, 13rem); }
+.action-col { width: 5.25rem; }
+.data-table th {
+  text-align: left;
+  background: #f8fafc;
+  color: #344255;
+  font-weight: 650;
+  padding: .65rem 1.2rem;
+  border-block: 1px solid var(--line);
+}
+.data-table td { padding: .68rem 1.2rem; border-bottom: 1px solid #edf0f3; vertical-align: middle; }
+.data-table tbody tr:last-child td { border-bottom: 0; }
+.data-table tbody tr:hover { background: #fbfcfe; }
+.data-table th:last-child, .data-table .action-cell { text-align: right; }
+.item-copy strong { font-weight: 650; overflow-wrap: anywhere; }
+.item-copy p { margin-top: .18rem; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
+.item-copy p:empty, .status:empty { display: none; }
+.status {
+  display: inline-block;
+  max-width: 100%;
+  padding: .08rem .4rem;
+  border: 1px solid var(--line);
+  border-radius: .25rem;
+  background: #f7f8fa;
+  color: var(--muted);
+  font-size: .81rem;
+  overflow-wrap: anywhere;
+}
+.status[data-state="owned"] { color: #276609; border-color: #b7eb8f; background: #f6ffed; }
+.status[data-state="pending"] { color: #0958b8; border-color: #91caff; background: #e6f4ff; }
+.status[data-state="unknown"], .status[data-state="missing"] { color: #8c4a06; border-color: #ffe1ac; background: #fff8e9; }
+.progress-cell { display: flex; align-items: center; gap: .55rem; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+.collection-progress {
+  appearance: none;
+  width: 100%;
+  min-width: 2rem;
+  height: .35rem;
+  border: 0;
+  border-radius: 1rem;
+  background: #eaf0f6;
+  color: var(--blue);
+}
+.collection-progress::-webkit-progress-bar { background: #eaf0f6; border-radius: 1rem; }
+.collection-progress::-webkit-progress-value { background: var(--blue); border-radius: 1rem; }
+.collection-progress::-moz-progress-bar { background: var(--blue); border-radius: 1rem; }
+.data-table .empty { color: var(--muted); text-align: center; padding: 2.2rem 1rem; }
+
+.changes {
+  position: fixed;
+  z-index: 2;
+  inset: auto 0 0 var(--rail);
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .6rem var(--page-gutter);
+  min-height: 3.65rem;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -3px 14px #2534530b;
+}
+.changes span { margin-right: auto; font-size: .88rem; font-weight: 600; }
+dialog {
+  width: min(47rem, calc(100% - 1.5rem));
+  max-height: 90dvh;
+  padding: 0;
+  border: 0;
+  border-radius: .65rem;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 9px 36px #15233a36;
+}
+dialog::backdrop { background: #17233c66; }
+.dialog-shell { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; max-height: 90dvh; }
+.dialog-head { padding: 1rem 1.2rem .8rem; align-items: start; }
+.dialog-head h2 { font-size: 1.14rem; }
+.dialog-foot { justify-content: flex-end; padding: .75rem 1.2rem; border-top: 1px solid var(--line); }
+#reward-control { margin: 0 1.2rem .85rem; padding: .68rem .8rem; border: 1px solid #cce4ff; border-radius: .4rem; background: #f3f8ff; }
+#reward-control p { color: var(--muted); font-size: .83rem; margin: .16rem 0 0 1.34rem; }
+.preview-content { overflow: auto; }
+.preview-table .state-col { width: 7.7rem; }
+.preview-table thead th { position: sticky; top: 0; }
+.preview-table th:last-child { text-align: left; }
+
+@media (max-width: 940px) {
+  :root { --rail: 12.25rem; }
+  .state-col { width: 8rem; }
+  .data-table th, .data-table td { padding-inline: .9rem; }
+}
+@media (max-width: 760px) {
+  :root { --page-gutter: 1rem; }
+  .sidebar { position: static; width: auto; border-right: 0; }
+  .brand { min-height: 3.4rem; border-bottom: 0; padding: .55rem 1rem; }
+  .brand strong, .brand small { display: inline; }
+  .brand small { margin-left: .35rem; }
+  nav { display: flex; gap: .25rem; padding: 0 1rem .55rem; }
+  .nav-group, .nav-group + .nav-group { display: flex; gap: .22rem; flex-shrink: 0; margin: 0; }
+  .nav-group-title, .privacy { display: none; }
+  nav button { width: auto; min-height: 2.15rem; white-space: nowrap; }
+  main { margin-left: 0; }
+  .topbar { position: static; min-height: 3.2rem; border-top: 1px solid var(--line); }
   .changes { left: 0; }
 }
-@media (max-width: 510px) {
-  .capabilities { grid-template-columns: 1fr; }
-  .stats { grid-template-columns: repeat(2, 1fr); }
-  .topbar { flex-wrap: wrap; }
-  .section-head { align-items: start; }
-  .item { grid-template-columns: 1fr auto; }
-  .item-copy { grid-row: span 2; }
-  .item .status { justify-self: end; }
-  .section-actions .primary { white-space: nowrap; }
-  .changes { flex-wrap: wrap; }
+@media (max-width: 520px) {
+  .topbar { flex-wrap: wrap; gap: .4rem; }
+  .current-save { width: 100%; }
+  .top-actions { margin-left: auto; }
+  .top-actions button { min-height: 1.9rem; padding: .13rem .5rem; }
+  .workspace, .welcome { padding-top: 1.05rem; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+  .stat { min-height: 4.85rem; padding: .66rem .7rem; }
+  .section-head { padding: .75rem; }
+  .filters { padding: 0 .75rem .7rem; gap: .55rem; }
+  .search-field { width: 100%; }
+  .state-col { width: 5.7rem; }
+  .action-col { width: 3.6rem; }
+  .data-table th, .data-table td { padding-inline: .6rem; }
+  .progress-cell { gap: .24rem; font-size: .75rem; }
+  .collection-progress { min-width: .8rem; }
+  .item-copy p { font-size: .77rem; }
+  .data-table .action-cell { padding-left: .05rem; }
+  .text-button { padding-inline: .3rem; }
+  .changes { gap: .22rem; padding-block: .45rem; }
+  .changes button { padding-inline: .45rem; }
+  .changes span { font-size: .81rem; }
+  .dialog-head, .dialog-foot { padding-inline: .9rem; }
+  #reward-control { margin-inline: .9rem; }
+  .preview-table .state-col { width: 5.6rem; }
 }
 </style>
   <script type="module">
@@ -1041,7 +1380,8 @@ function writeSave(json) {
 
 const categories = [
   ["overview", "收集概览"],
-  ["abilities", "技能与丝技"],
+  ["abilities", "技能"],
+  ["silk-skills", "丝技"],
   ["tools", "可装备工具"],
   ["mask-shard", "面具碎片"],
   ["spool-fragment", "丝轴碎片"],
@@ -1289,7 +1629,7 @@ function inspect(save) {
   const marks = markMap(save);
   return [
     ...abilityCatalog.map(([title, flag, seen, tool, location]) =>
-      addRow("ability:" + flag, "abilities", title, location + " · " + flag,
+      addRow("ability:" + flag, tool ? "silk-skills" : "abilities", title, location + " · " + flag,
         p[flag] === true ? "owned" : typeof p[flag] === "boolean" ? "missing" : "unknown",
         typeof p[flag] === "boolean" ? { type: "ability", key: flag, seen, tool } : null)),
     ...rowsForTools(p),
@@ -1558,6 +1898,12 @@ const keep = byId("keep-rewards");
 const selected = new Set();
 const history = [];
 const defaultStatuses = { owned: "已收集", missing: "未收集", unknown: "待确认", pending: "已加入改动" };
+const menuGroupStarts = new Map([
+  ["overview", ""],
+  ["abilities", "技能与装备"],
+  ["mask-shard", "收集与强化"],
+  ["mementos", "收藏与记录"],
+]);
 
 let source;
 let rows = [];
@@ -1583,21 +1929,36 @@ function categoryCount(id) {
 
 function navigation() {
   const container = byId("categories");
+  const { scrollLeft, scrollTop } = container;
+  const focusedCategory = document.activeElement?.dataset.category;
   const fragment = document.createDocumentFragment();
+  let group;
+  let focusedButton;
   for (const [id, label] of categories) {
+    if (menuGroupStarts.has(id)) {
+      group = element("div", "", "nav-group");
+      const heading = menuGroupStarts.get(id);
+      if (heading) group.append(element("p", heading, "nav-group-title"));
+      fragment.append(group);
+    }
     const button = element("button");
     button.type = "button";
+    button.dataset.category = id;
     button.disabled = !source;
     button.append(element("span", label));
-    if (category === id) button.setAttribute("aria-current", "page");
+    if (source && category === id) button.setAttribute("aria-current", "page");
     if (source && id !== "overview" && id !== "inventory") {
       const [done, total] = categoryCount(id);
       button.append(element("small", done + "/" + total));
     }
     button.addEventListener("click", () => selectCategory(id));
-    fragment.append(button);
+    if (id === focusedCategory) focusedButton = button;
+    group.append(button);
   }
   container.replaceChildren(fragment);
+  container.scrollLeft = scrollLeft;
+  container.scrollTop = scrollTop;
+  focusedButton?.focus({ preventScroll: true });
 }
 
 function selectCategory(id) {
@@ -1605,6 +1966,7 @@ function selectCategory(id) {
   byId("search").value = "";
   byId("missing").checked = false;
   render();
+  window.scrollTo(0, 0);
 }
 
 function stats() {
@@ -1615,54 +1977,69 @@ function stats() {
     ["章节", "第 " + data.chapter + " 幕"],
     ["最高生命", data.masks ? data.masks + " 格" : "未知"],
   ];
-  byId("stats").replaceChildren(...values.map(([label, amount]) => {
+  byId("stats").replaceChildren(...values.map(([label, amount], index) => {
     const card = element("div", "", "stat");
-    card.append(element("small", label), element("strong", amount));
+    const heading = element("div", "", "stat-label");
+    const mark = element("span", "", "stat-icon");
+    mark.dataset.icon = ["progress", "time", "chapter", "health"][index];
+    mark.setAttribute("aria-hidden", "true");
+    heading.append(mark, element("span", label));
+    card.append(heading, element("strong", amount));
     return card;
   }));
-  byId("file-summary").textContent = [source.name, data.version, data.mode].join(" · ");
+  byId("file-summary").textContent = source.name;
+  byId("save-version").textContent = data.version;
+  byId("save-mode").textContent = data.mode;
 }
 
 function editable(row) {
   return canEdit(source.json) && row.state === "missing" && Boolean(row.operation);
 }
 
-function rowNode(row) {
-  const li = byId("row").content.firstElementChild.cloneNode(true);
-  li.querySelector("strong").textContent = row.title;
-  li.querySelector("p").textContent = row.detail;
-  const status = li.querySelector(".status");
+function rowNode(row, preview = false) {
+  const tr = byId("row").content.firstElementChild.cloneNode(true);
+  tr.querySelector("strong").textContent = row.title;
+  tr.querySelector("p").textContent = row.detail;
+  const status = tr.querySelector(".status");
   const pending = selected.has(row.id);
   status.dataset.state = pending ? "pending" : row.state;
   status.textContent = pending ? defaultStatuses.pending : row.statusText ?? defaultStatuses[row.state];
-  const button = li.querySelector("button");
-  if (editable(row)) {
+  const button = tr.querySelector("button");
+  if (preview) {
+    tr.querySelector(".action-cell").remove();
+  } else if (editable(row)) {
+    button.dataset.item = row.id;
     button.textContent = pending ? "移除" : "补齐";
     button.setAttribute("aria-label", button.textContent + " " + row.title);
     button.addEventListener("click", () => queue([row.id], !pending));
   } else {
     button.remove();
   }
-  return li;
+  return tr;
 }
 
 function overviewItems() {
   return categories.slice(1).map(([id, label]) => {
     const [done, total] = categoryCount(id);
-    const li = byId("row").content.firstElementChild.cloneNode(true);
-    li.querySelector("strong").textContent = label;
+    const tr = byId("row").content.firstElementChild.cloneNode(true);
+    tr.querySelector("strong").textContent = label;
     const pending = rows.filter(row => row.category === id && selected.has(row.id)).length;
-    li.querySelector("p").textContent = pending ? pending + " 项待导出" : "";
-    const status = li.querySelector(".status");
+    tr.querySelector("p").textContent = pending ? pending + " 项待导出" : "";
+    const status = tr.querySelector(".status");
     if (id !== "inventory") {
-      status.textContent = done + " / " + total;
-      status.dataset.state = done === total ? "owned" : "missing";
+      const progress = element("progress", "", "collection-progress");
+      progress.value = done;
+      progress.max = total || 1;
+      progress.setAttribute("aria-label", label + "收集进度");
+      const summary = element("div", "", "progress-cell");
+      summary.append(progress, element("span", done + " / " + total));
+      status.replaceWith(summary);
     }
-    const button = li.querySelector("button");
+    const button = tr.querySelector("button");
     button.textContent = "查看";
     button.setAttribute("aria-label", "查看 " + label);
     button.addEventListener("click", () => selectCategory(id));
-    return li;
+    return tr;
   });
 }
 
@@ -1672,10 +2049,13 @@ function updateList() {
   const onlyMissing = byId("missing").checked;
   const batch = byId("batch");
   const items = byId("items");
+  const focusedItem = document.activeElement?.dataset.item;
   const allCategory = rows.filter(row => row.category === category);
   byId("category-title").textContent = categories.find(([id]) => id === category)[1];
   byId("category-note").textContent = sectionDetails(category);
   document.querySelector(".filters").hidden = category === "overview";
+  byId("item-heading").textContent = category === "overview" ? "分类" : "项目";
+  byId("state-heading").textContent = category === "overview" ? "收集进度" : "状态";
   const available = allCategory.filter(row => editable(row) && !selected.has(row.id));
   batch.hidden = category === "overview" || category === "inventory" || !canEdit(source.json);
   batch.disabled = !available.length;
@@ -1689,8 +2069,16 @@ function updateList() {
   }
   const filtered = allCategory.filter(row => (!onlyMissing || row.state !== "owned")
     && (!search || (row.title + " " + row.detail).toLowerCase().includes(search)));
-  items.replaceChildren(...filtered.map(rowNode));
-  if (!filtered.length) items.append(element("li", "没有符合筛选条件的记录。", "empty"));
+  items.replaceChildren(...filtered.map(row => rowNode(row)));
+  if (!filtered.length) {
+    const cell = element("td", "没有符合筛选条件的记录。", "empty");
+    cell.colSpan = 3;
+    items.insertRow().append(cell);
+  }
+  if (focusedItem) {
+    const target = Array.from(items.querySelectorAll("button")).find(button => button.dataset.item === focusedItem);
+    target?.focus({ preventScroll: true });
+  }
 }
 
 function sectionDetails(id) {
@@ -1736,6 +2124,8 @@ function render() {
   byId("workspace").hidden = !source;
   byId("choose").hidden = !source;
   byId("backup").hidden = !source;
+  byId("save-version").hidden = !source;
+  byId("save-mode").hidden = !source;
   byId("changes").hidden = !selected.size && !history.length;
   byId("undo").disabled = !history.length;
   byId("review").disabled = !selected.size;
@@ -1794,10 +2184,10 @@ function updatePreview() {
   const { changes, deferred } = prepareEdit(source.json, selected, keep.checked);
   byId("export-label").textContent = editedName() + " · " + changes.length + " 项将写入"
     + (deferred.length ? " · " + deferred.length + " 项留待游戏内处理或补足条件" : "");
-  const all = [...changes.map(item => ({ ...item, state: "pending" })),
+  const all = [...changes.map(item => ({ ...item, state: "pending", statusText: "将写入" })),
     ...deferred.map(item => ({ ...item, state: "unknown", statusText: "暂未写入" }))];
   const list = byId("preview-list");
-  list.replaceChildren(...all.map(rowNode));
+  list.replaceChildren(...all.map(row => rowNode(row, true)));
   byId("download").disabled = !changes.length;
 }
 
@@ -1851,49 +2241,61 @@ render();
 </head>
 <body>
   <aside class="sidebar">
-    <div class="brand"><span class="brand-mark" aria-hidden="true">丝</span><div><strong>丝之歌</strong><small>存档编辑器</small></div></div>
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <div><strong>丝之歌</strong><small>存档编辑器</small></div>
+    </div>
     <nav id="categories" aria-label="收集分类"></nav>
-    <div class="privacy"><span class="dot"></span> 文件在浏览器内处理</div>
+    <div class="privacy"><span class="dot" aria-hidden="true"></span> 文件在浏览器内处理</div>
   </aside>
   <main>
     <header class="topbar">
-      <div id="file-summary">PC 存档工具</div>
+      <div class="current-save">
+        <span class="file-mark" aria-hidden="true"></span>
+        <span id="file-summary">未导入存档</span>
+        <span id="save-version" class="file-tag" hidden></span>
+        <span id="save-mode" class="file-mode" hidden></span>
+      </div>
       <div class="top-actions">
-        <button id="backup" class="quiet" type="button" hidden>下载原档备份</button>
-        <button id="choose" class="secondary" type="button" hidden>打开存档</button>
+        <button id="backup" class="secondary" type="button" hidden>下载原档备份</button>
+        <button id="choose" class="primary" type="button" hidden>打开存档</button>
       </div>
     </header>
     <input id="file" type="file" accept=".dat,.bak1,.bak,application/octet-stream" hidden>
     <div id="feedback" role="status" aria-live="polite"></div>
     <section id="welcome" class="welcome">
-      <div class="intro">
-        <p class="kicker">空洞骑士 · 丝之歌</p>
-        <h1>读懂你的存档</h1>
-        <p>找出漏掉的收集项，选择改动，再下载新的 <code>.dat</code>。</p>
+      <header class="intro">
+        <h1>导入存档</h1>
+        <p>查看收集进度，编辑缺项并下载修改后的存档。</p>
+      </header>
+      <div class="import-card">
+        <button id="drop" type="button" class="drop">
+          <span class="upload-mark" aria-hidden="true"><i></i></span>
+          <strong>点击选择或拖入存档文件</strong>
+          <span>支持 PC 槽位文件，例如 <code>user1.dat</code></span>
+        </button>
+        <dl class="import-details">
+          <div><dt>编辑版本</dt><dd><code>1.0.30000</code></dd></div>
+          <div><dt>原档备份</dt><dd>导入后可下载</dd></div>
+        </dl>
       </div>
-      <button id="drop" type="button" class="drop">
-        <span class="upload-mark" aria-hidden="true">＋</span>
-        <strong>选择或拖入存档</strong>
-        <span>支持 PC 槽位文件，例如 <code>user1.dat</code></span>
-      </button>
-      <ul class="capabilities">
-        <li><strong>逐项检查</strong><span>技能、工具、碎片与跳蚤</span></li>
-        <li><strong>批量补齐</strong><span>忆痕与猎人图鉴</span></li>
-        <li><strong>保存副本</strong><span>预览改动及领奖方式</span></li>
-      </ul>
     </section>
     <section id="workspace" class="workspace" hidden>
       <div id="stats" class="stats" aria-label="存档摘要"></div>
-      <section id="collection" aria-labelledby="category-title">
+      <section id="collection" class="collection" aria-labelledby="category-title">
         <header class="section-head">
           <div><h1 id="category-title">收集概览</h1><p id="category-note"></p></div>
           <div class="section-actions"><button type="button" class="primary" id="batch">补齐本类</button></div>
         </header>
         <div class="filters">
-          <input id="search" type="search" aria-label="搜索项目" placeholder="搜索名称、区域或编号">
+          <div class="search-field"><input id="search" type="search" aria-label="搜索项目" placeholder="搜索名称、区域或编号"></div>
           <label><input id="missing" type="checkbox"> 只看缺项</label>
         </div>
-        <ul id="items" class="items"></ul>
+        <table class="data-table" aria-labelledby="category-title">
+          <colgroup><col><col class="state-col"><col class="action-col"></colgroup>
+          <thead><tr><th scope="col" id="item-heading">收集分类</th><th scope="col" id="state-heading">进度</th><th scope="col">操作</th></tr></thead>
+          <tbody id="items"></tbody>
+        </table>
       </section>
     </section>
     <div id="changes" class="changes" hidden>
@@ -1902,16 +2304,26 @@ render();
       <button id="review" class="primary" type="button">预览并下载</button>
     </div>
   </main>
-  <dialog id="preview">
+  <dialog id="preview" aria-labelledby="preview-title">
     <form method="dialog" class="dialog-shell">
-      <header class="dialog-head"><div><h2>导出预览</h2><p id="export-label"></p></div><button value="close" class="secondary" aria-label="关闭预览">关闭</button></header>
+      <header class="dialog-head"><div><h2 id="preview-title">导出预览</h2><p id="export-label"></p></div><button value="close" class="icon-button" aria-label="关闭预览">×</button></header>
       <div id="reward-control"><label><input id="keep-rewards" type="checkbox" checked> 保留在游戏内领取</label><p>取消勾选后，一并发放符合条件且已核对的奖励。</p></div>
-      <ul id="preview-list" class="items"></ul>
-      <footer class="dialog-foot"><button id="download" type="button" class="primary">下载新版 .dat</button></footer>
+      <div class="preview-content">
+        <table class="data-table preview-table" aria-label="存档改动">
+          <colgroup><col><col class="state-col"></colgroup>
+          <thead><tr><th scope="col">改动项目</th><th scope="col">状态</th></tr></thead>
+          <tbody id="preview-list"></tbody>
+        </table>
+      </div>
+      <footer class="dialog-foot"><button value="close" class="secondary" type="submit">取消</button><button id="download" type="button" class="primary">下载新版 .dat</button></footer>
     </form>
   </dialog>
   <template id="row">
-    <li class="item"><div class="item-copy"><strong></strong><p></p></div><span class="status"></span><button type="button" class="secondary"></button></li>
+    <tr class="item">
+      <td class="item-copy"><strong></strong><p></p></td>
+      <td class="status-cell"><span class="status"></span></td>
+      <td class="action-cell"><button type="button" class="text-button"></button></td>
+    </tr>
   </template>
 <!--
 存档格式与游戏字段
