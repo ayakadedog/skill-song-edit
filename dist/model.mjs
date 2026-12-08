@@ -6,6 +6,7 @@ export const categories = [
   ["abilities", "技能"],
   ["silk-skills", "丝技"],
   ["tools", "可装备工具"],
+  ["crests", "纹章"],
   ["mask-shard", "面具碎片"],
   ["spool-fragment", "丝轴碎片"],
   ["flea", "跳蚤"],
@@ -63,6 +64,11 @@ const crests = [
   ["Witch", "女巫纹章", [1, 1, 0, 0, 0, 1]],
   ["Toolmaster", "建筑师纹章", [1, 1, 1, 0, 0, 0, 0]],
   ["Spell", "萨满纹章", [1, 1, 1, 0, 0]],
+];
+const hunterStages = [
+  ["Hunter", "猎手纹章 · 基础"],
+  ["Hunter_v2", "猎手纹章 · 进化"],
+  ["Hunter_v3", "猎手纹章 · 完全进化"],
 ];
 
 const labels = {
@@ -265,19 +271,37 @@ function rowsForJournal(p) {
 }
 
 function rowsForCrests(p) {
-  return crests.flatMap(([key, title, baseSlots]) => {
-    const crest = equippedCrest(p, key);
+  const current = p.CurrentCrestID || "Hunter";
+  const hunterKeys = hunterStages.map(([key]) => key);
+  const displayedHunter = hunterKeys.includes(current) ? current
+    : hunterKeys.findLast(key => equippedCrest(p, key)?.IsUnlocked) ?? "Hunter";
+  const options = hunterStages.concat(crests.slice(1)).map(([key, label]) => ({
+    key, label, unlocked: key === "Hunter" || Boolean(equippedCrest(p, key)?.IsUnlocked),
+  }));
+  const currentOption = options.find(option => option.key === current);
+  const currentLabel = currentOption?.label ?? (({ Cursed: "诅咒纹章", Cloakless: "无斗篷状态" })[current] ?? current);
+  const equip = addRow("crest:equipped", "crests", "当前装备",
+    currentLabel + (currentOption ? "" : " · 此状态下保留剧情装备"),
+    currentOption ? "owned" : "unknown", { type: "equip-crest", current, options: currentOption ? options : [] });
+  const rows = crests.flatMap(([key, title, baseSlots]) => {
+    const displayed = key === "Hunter" ? displayedHunter : key;
+    const crest = equippedCrest(p, displayed);
     const owned = Boolean(crest?.IsUnlocked) || key === "Hunter";
-    const rows = [addRow("crest:" + key, "upgrades", title, "纹章 · " + key, owned ? "owned" : "missing",
-      { type: "crest", key, baseSlots })];
+    const detail = key === "Hunter"
+      ? "阶段 · " + hunterStages.find(([id]) => id === displayed)[1].split(" · ")[1]
+      : "纹章 · " + key;
+    const rows = [addRow("crest:" + key, "crests", title, detail, owned ? "owned" : "missing",
+      { type: "crest", key, baseSlots }, current === displayed ? "装备中" : undefined)];
     if (!owned || !crest?.Slots?.length) return rows;
     for (const [i, slot] of crest.Slots.entries()) {
       if (baseSlots[i] !== 0) continue;
-      rows.push(addRow("slot:" + key + ":" + i, "upgrades", title + " · 工具槽 " + (i + 1),
-        "消耗 1 个背包中的忆境纪念盒", slot.IsUnlocked ? "owned" : "missing", { type: "slot", key, index: i }));
+      rows.push(addRow("slot:" + displayed + ":" + i, "crests", title + " · 工具槽 " + (i + 1),
+        "消耗 1 个背包中的忆境纪念盒", slot.IsUnlocked ? "owned" : "missing",
+        { type: "slot", key: displayed, index: i }));
     }
     return rows;
   });
+  return [...rows, equip];
 }
 
 const inventoryNames = {
@@ -451,6 +475,35 @@ function grantCrest(p, operation) {
     { IsUnlocked: true, DisplayNewIndicator: true });
 }
 
+function equipCrest(p, target) {
+  const current = p.CurrentCrestID || "Hunter";
+  const hunterLevel = hunterStages.findIndex(([key]) => key === target);
+  const baseCrest = hunterLevel >= 0 ? crests[0] : crests.find(([key]) => key === target);
+  const baseSlots = baseCrest[2];
+  if (hunterLevel < 0) {
+    if (!equippedCrest(p, target)?.IsUnlocked) grantCrest(p, { key: target, baseSlots });
+  } else {
+    for (let i = 0; i <= hunterLevel; i++) {
+      const key = hunterStages[i][0];
+      const crest = equippedCrest(p, key);
+      if (crest?.IsUnlocked && Array.isArray(crest.Slots)) continue;
+      const parent = i > 0 ? equippedCrest(p, hunterStages[i - 1][0]) : null;
+      const slots = crest?.Slots ?? parent?.Slots ?? baseSlots.map(unlocked => ({ IsUnlocked: Boolean(unlocked) }));
+      updateNamed(p, "ToolEquips", key, {},
+        { IsUnlocked: true, Slots: structuredClone(slots), DisplayNewIndicator: key !== target });
+    }
+  }
+  const crest = equippedCrest(p, target);
+  const extra = new Set((p.ExtraToolEquips?.savedData ?? []).map(entry => entry.Data?.EquippedTool).filter(Boolean));
+  for (const slot of crest?.Slots ?? []) {
+    if (extra.has(slot.EquippedTool)) slot.EquippedTool = "";
+  }
+  if (crest) crest.DisplayNewIndicator = false;
+  p.PreviousCrestID = current;
+  p.CurrentCrestID = target;
+  if ("IsCurrentCrestTemp" in p) p.IsCurrentCrestTemp = false;
+}
+
 function grantMapQuill(p) {
   p.hasQuill = true;
   if (![1, 2, 3].includes(p.QuillState)) p.QuillState = 1;
@@ -473,6 +526,10 @@ export function prepareEdit(original, selected, keepRewards = true) {
   const rows = inspect(original);
   const chosen = rows.filter(row => {
     if (!row.operation || !selected.has(row.id)) return false;
+    if (row.operation.type === "equip-crest") {
+      const target = selected.get?.(row.id);
+      return target !== row.operation.current && row.operation.options.some(crest => crest.key === target);
+    }
     if (row.operation.type === "silkshot") {
       return row.operation.options.some(version => version.key === selected.get?.(row.id));
     }
@@ -531,6 +588,12 @@ export function prepareEdit(original, selected, keepRewards = true) {
         break;
       }
       case "crest": grantCrest(p, op); changed(row.title); break;
+      case "equip-crest": {
+        const target = op.options.find(option => option.key === selected.get(row.id));
+        equipCrest(p, target.key);
+        changed("装备纹章", target.label + (target.unlocked ? " · 读档时装备" : " · 解锁并装备"));
+        break;
+      }
       case "area-map":
         p[op.key] = true;
         changed(row.title, "已取得区域地图");

@@ -59,6 +59,13 @@
             <button type="button" class="primary" id="batch">补齐本类</button>
           </div>
         </header>
+        <div id="crest-setting" class="crest-setting" hidden>
+          <div>
+            <label for="crest-choice">装备纹章</label>
+            <p id="crest-current"></p>
+          </div>
+          <select id="crest-choice" aria-describedby="crest-current"></select>
+        </div>
         <div class="filters">
           <div class="search-field"><input id="search" type="search" aria-label="搜索项目" placeholder="搜索名称、区域或编号"></div>
           <label><input id="missing" type="checkbox"> 只看缺项</label>

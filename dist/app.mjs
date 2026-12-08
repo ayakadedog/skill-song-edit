@@ -35,7 +35,8 @@ function element(tag, text, className) {
 }
 
 function categoryCount(id) {
-  const items = rows.filter(row => row.category === id && (id !== "maps" || row.operation.type === "area-map"));
+  const counts = ({ maps: "area-map", crests: "crest" })[id];
+  const items = rows.filter(row => row.category === id && (!counts || row.operation.type === counts));
   return [items.filter(row => row.state === "owned").length, items.length];
 }
 
@@ -186,12 +187,13 @@ function updateList() {
   const areaButton = byId("area-maps");
   const items = byId("items");
   const focusedItem = document.activeElement?.dataset.item;
-  const allCategory = rows.filter(row => row.category === category);
+  const allCategory = rows.filter(row => row.category === category && row.operation?.type !== "equip-crest");
   byId("category-title").textContent = categories.find(([id]) => id === category)[1];
   byId("category-note").textContent = sectionDetails(category);
   document.querySelector(".filters").hidden = category === "overview";
   byId("item-heading").textContent = category === "overview" ? "分类" : "项目";
   byId("state-heading").textContent = category === "overview" ? "收集进度" : "状态";
+  updateCrestSetting();
   const available = allCategory.filter(row => editable(row)
     && row.operation.type !== "silkshot" && !selected.has(row.id));
   const missingMaps = available.filter(row => row.operation.type === "area-map");
@@ -220,11 +222,35 @@ function updateList() {
   }
 }
 
+function updateCrestSetting() {
+  const setting = byId("crest-setting");
+  setting.hidden = category !== "crests";
+  if (setting.hidden) return;
+  const row = rows.find(item => item.id === "crest:equipped");
+  const { current, options } = row.operation;
+  const choice = byId("crest-choice");
+  const currentLabel = options.find(option => option.key === current)?.label;
+  const pending = options.find(option => option.key === selected.get(row.id));
+  byId("crest-current").textContent = currentLabel
+    ? "当前装备 " + currentLabel + (pending ? " · 待装备 " + pending.label : "")
+    : row.detail;
+  choice.disabled = !canEdit(source.json) || !options.length;
+  choice.replaceChildren(...options.map(({ key, label, unlocked }) => {
+    const option = element("option", label + (key === current ? "（当前）" : unlocked ? "" : "（解锁并装备）"));
+    option.value = key;
+    return option;
+  }));
+  if (!options.length) choice.append(element("option", "保留剧情装备"));
+  else choice.value = pending?.key ?? current;
+  choice.onchange = () => queue([row.id], choice.value === current ? false : choice.value);
+}
+
 function sectionDetails(id) {
   if (id === "overview") return "选择一个分类查看收集记录。";
   if (id === "inventory") return "查看背包持有量和已经接受的任务。";
   const [done, total] = categoryCount(id);
   const count = done + " / " + total + " 已记录";
+  if (id === "crests") return done + " / " + total + " 种纹章已解锁";
   if (id === "maps") return done + " / " + total + " 张区域地图 · 一键补全同时开启全房间显示";
   if (id === "tools") return count + " · 丝弹需单独选择修复版本";
   if (id === "memory-locket") {

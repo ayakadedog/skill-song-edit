@@ -9,6 +9,8 @@
 - 丝弹三种修复版和弹容量: https://hollowknight.wiki/w/Silkshot
 - 区域地图及获取方式: https://hollowknight.wiki/w/Map_and_Quill_(Silksong)#Maps
 - 地图覆盖规则: https://github.com/betorzdev/pharloom-calculator/blob/main/js/rooms.js
+- 当前纹章与各阶段的存档结构: https://github.com/betorzdev/pharloom-calculator/blob/main/js/savefile.js
+- 猎手纹章进化: https://hollowknight.wiki/w/Hunter_Crest
 - Hollow Knight Wiki: https://hollowknight.wiki/w/Save_Data_(Silksong)
   Game facts cross-checked against entries listed there. Game text and names belong to their respective owners.
 

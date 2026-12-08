@@ -294,6 +294,30 @@ main { margin-left: var(--rail); min-width: 0; }
 .section-head, .dialog-head, .dialog-foot { display: flex; align-items: center; justify-content: space-between; gap: .7rem; }
 .section-head { min-height: 4.75rem; padding: .94rem 1.2rem; flex-wrap: wrap; }
 .section-head h1 { font-size: 1.21rem; }
+.crest-setting {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .55rem 1rem;
+  margin: 0 1.2rem 1rem;
+  padding: .7rem .85rem;
+  border: 1px solid #cce4ff;
+  border-radius: .45rem;
+  background: #f3f8ff;
+}
+.crest-setting label { font-size: .89rem; font-weight: 650; }
+.crest-setting p { color: var(--muted); font-size: .84rem; margin-top: .13rem; }
+.crest-setting select {
+  max-width: 100%;
+  min-height: 2rem;
+  padding: .24rem .55rem;
+  border: 1px solid var(--control);
+  border-radius: .4rem;
+  background: var(--surface);
+  color: var(--text);
+  font-size: .85rem;
+}
 .filters { display: flex; align-items: center; flex-wrap: wrap; gap: .85rem; padding: 0 1.2rem 1rem; }
 .search-field { position: relative; width: min(100%, 20rem); }
 .search-field::before {
@@ -454,6 +478,7 @@ dialog::backdrop { background: #17233c66; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
   .stat { min-height: 4.85rem; padding: .66rem .7rem; }
   .section-head { padding: .75rem; }
+  .crest-setting { margin-inline: .75rem; }
   .filters { padding: 0 .75rem .7rem; gap: .55rem; }
   .search-field { width: 100%; }
   .state-col { width: 5.7rem; }
@@ -1395,6 +1420,7 @@ const categories = [
   ["abilities", "技能"],
   ["silk-skills", "丝技"],
   ["tools", "可装备工具"],
+  ["crests", "纹章"],
   ["mask-shard", "面具碎片"],
   ["spool-fragment", "丝轴碎片"],
   ["flea", "跳蚤"],
@@ -1452,6 +1478,11 @@ const crests = [
   ["Witch", "女巫纹章", [1, 1, 0, 0, 0, 1]],
   ["Toolmaster", "建筑师纹章", [1, 1, 1, 0, 0, 0, 0]],
   ["Spell", "萨满纹章", [1, 1, 1, 0, 0]],
+];
+const hunterStages = [
+  ["Hunter", "猎手纹章 · 基础"],
+  ["Hunter_v2", "猎手纹章 · 进化"],
+  ["Hunter_v3", "猎手纹章 · 完全进化"],
 ];
 
 const labels = {
@@ -1654,19 +1685,37 @@ function rowsForJournal(p) {
 }
 
 function rowsForCrests(p) {
-  return crests.flatMap(([key, title, baseSlots]) => {
-    const crest = equippedCrest(p, key);
+  const current = p.CurrentCrestID || "Hunter";
+  const hunterKeys = hunterStages.map(([key]) => key);
+  const displayedHunter = hunterKeys.includes(current) ? current
+    : hunterKeys.findLast(key => equippedCrest(p, key)?.IsUnlocked) ?? "Hunter";
+  const options = hunterStages.concat(crests.slice(1)).map(([key, label]) => ({
+    key, label, unlocked: key === "Hunter" || Boolean(equippedCrest(p, key)?.IsUnlocked),
+  }));
+  const currentOption = options.find(option => option.key === current);
+  const currentLabel = currentOption?.label ?? (({ Cursed: "诅咒纹章", Cloakless: "无斗篷状态" })[current] ?? current);
+  const equip = addRow("crest:equipped", "crests", "当前装备",
+    currentLabel + (currentOption ? "" : " · 此状态下保留剧情装备"),
+    currentOption ? "owned" : "unknown", { type: "equip-crest", current, options: currentOption ? options : [] });
+  const rows = crests.flatMap(([key, title, baseSlots]) => {
+    const displayed = key === "Hunter" ? displayedHunter : key;
+    const crest = equippedCrest(p, displayed);
     const owned = Boolean(crest?.IsUnlocked) || key === "Hunter";
-    const rows = [addRow("crest:" + key, "upgrades", title, "纹章 · " + key, owned ? "owned" : "missing",
-      { type: "crest", key, baseSlots })];
+    const detail = key === "Hunter"
+      ? "阶段 · " + hunterStages.find(([id]) => id === displayed)[1].split(" · ")[1]
+      : "纹章 · " + key;
+    const rows = [addRow("crest:" + key, "crests", title, detail, owned ? "owned" : "missing",
+      { type: "crest", key, baseSlots }, current === displayed ? "装备中" : undefined)];
     if (!owned || !crest?.Slots?.length) return rows;
     for (const [i, slot] of crest.Slots.entries()) {
       if (baseSlots[i] !== 0) continue;
-      rows.push(addRow("slot:" + key + ":" + i, "upgrades", title + " · 工具槽 " + (i + 1),
-        "消耗 1 个背包中的忆境纪念盒", slot.IsUnlocked ? "owned" : "missing", { type: "slot", key, index: i }));
+      rows.push(addRow("slot:" + displayed + ":" + i, "crests", title + " · 工具槽 " + (i + 1),
+        "消耗 1 个背包中的忆境纪念盒", slot.IsUnlocked ? "owned" : "missing",
+        { type: "slot", key: displayed, index: i }));
     }
     return rows;
   });
+  return [...rows, equip];
 }
 
 const inventoryNames = {
@@ -1840,6 +1889,35 @@ function grantCrest(p, operation) {
     { IsUnlocked: true, DisplayNewIndicator: true });
 }
 
+function equipCrest(p, target) {
+  const current = p.CurrentCrestID || "Hunter";
+  const hunterLevel = hunterStages.findIndex(([key]) => key === target);
+  const baseCrest = hunterLevel >= 0 ? crests[0] : crests.find(([key]) => key === target);
+  const baseSlots = baseCrest[2];
+  if (hunterLevel < 0) {
+    if (!equippedCrest(p, target)?.IsUnlocked) grantCrest(p, { key: target, baseSlots });
+  } else {
+    for (let i = 0; i <= hunterLevel; i++) {
+      const key = hunterStages[i][0];
+      const crest = equippedCrest(p, key);
+      if (crest?.IsUnlocked && Array.isArray(crest.Slots)) continue;
+      const parent = i > 0 ? equippedCrest(p, hunterStages[i - 1][0]) : null;
+      const slots = crest?.Slots ?? parent?.Slots ?? baseSlots.map(unlocked => ({ IsUnlocked: Boolean(unlocked) }));
+      updateNamed(p, "ToolEquips", key, {},
+        { IsUnlocked: true, Slots: structuredClone(slots), DisplayNewIndicator: key !== target });
+    }
+  }
+  const crest = equippedCrest(p, target);
+  const extra = new Set((p.ExtraToolEquips?.savedData ?? []).map(entry => entry.Data?.EquippedTool).filter(Boolean));
+  for (const slot of crest?.Slots ?? []) {
+    if (extra.has(slot.EquippedTool)) slot.EquippedTool = "";
+  }
+  if (crest) crest.DisplayNewIndicator = false;
+  p.PreviousCrestID = current;
+  p.CurrentCrestID = target;
+  if ("IsCurrentCrestTemp" in p) p.IsCurrentCrestTemp = false;
+}
+
 function grantMapQuill(p) {
   p.hasQuill = true;
   if (![1, 2, 3].includes(p.QuillState)) p.QuillState = 1;
@@ -1862,6 +1940,10 @@ function prepareEdit(original, selected, keepRewards = true) {
   const rows = inspect(original);
   const chosen = rows.filter(row => {
     if (!row.operation || !selected.has(row.id)) return false;
+    if (row.operation.type === "equip-crest") {
+      const target = selected.get?.(row.id);
+      return target !== row.operation.current && row.operation.options.some(crest => crest.key === target);
+    }
     if (row.operation.type === "silkshot") {
       return row.operation.options.some(version => version.key === selected.get?.(row.id));
     }
@@ -1920,6 +2002,12 @@ function prepareEdit(original, selected, keepRewards = true) {
         break;
       }
       case "crest": grantCrest(p, op); changed(row.title); break;
+      case "equip-crest": {
+        const target = op.options.find(option => option.key === selected.get(row.id));
+        equipCrest(p, target.key);
+        changed("装备纹章", target.label + (target.unlocked ? " · 读档时装备" : " · 解锁并装备"));
+        break;
+      }
       case "area-map":
         p[op.key] = true;
         changed(row.title, "已取得区域地图");
@@ -2051,7 +2139,8 @@ function element(tag, text, className) {
 }
 
 function categoryCount(id) {
-  const items = rows.filter(row => row.category === id && (id !== "maps" || row.operation.type === "area-map"));
+  const counts = ({ maps: "area-map", crests: "crest" })[id];
+  const items = rows.filter(row => row.category === id && (!counts || row.operation.type === counts));
   return [items.filter(row => row.state === "owned").length, items.length];
 }
 
@@ -2202,12 +2291,13 @@ function updateList() {
   const areaButton = byId("area-maps");
   const items = byId("items");
   const focusedItem = document.activeElement?.dataset.item;
-  const allCategory = rows.filter(row => row.category === category);
+  const allCategory = rows.filter(row => row.category === category && row.operation?.type !== "equip-crest");
   byId("category-title").textContent = categories.find(([id]) => id === category)[1];
   byId("category-note").textContent = sectionDetails(category);
   document.querySelector(".filters").hidden = category === "overview";
   byId("item-heading").textContent = category === "overview" ? "分类" : "项目";
   byId("state-heading").textContent = category === "overview" ? "收集进度" : "状态";
+  updateCrestSetting();
   const available = allCategory.filter(row => editable(row)
     && row.operation.type !== "silkshot" && !selected.has(row.id));
   const missingMaps = available.filter(row => row.operation.type === "area-map");
@@ -2236,11 +2326,35 @@ function updateList() {
   }
 }
 
+function updateCrestSetting() {
+  const setting = byId("crest-setting");
+  setting.hidden = category !== "crests";
+  if (setting.hidden) return;
+  const row = rows.find(item => item.id === "crest:equipped");
+  const { current, options } = row.operation;
+  const choice = byId("crest-choice");
+  const currentLabel = options.find(option => option.key === current)?.label;
+  const pending = options.find(option => option.key === selected.get(row.id));
+  byId("crest-current").textContent = currentLabel
+    ? "当前装备 " + currentLabel + (pending ? " · 待装备 " + pending.label : "")
+    : row.detail;
+  choice.disabled = !canEdit(source.json) || !options.length;
+  choice.replaceChildren(...options.map(({ key, label, unlocked }) => {
+    const option = element("option", label + (key === current ? "（当前）" : unlocked ? "" : "（解锁并装备）"));
+    option.value = key;
+    return option;
+  }));
+  if (!options.length) choice.append(element("option", "保留剧情装备"));
+  else choice.value = pending?.key ?? current;
+  choice.onchange = () => queue([row.id], choice.value === current ? false : choice.value);
+}
+
 function sectionDetails(id) {
   if (id === "overview") return "选择一个分类查看收集记录。";
   if (id === "inventory") return "查看背包持有量和已经接受的任务。";
   const [done, total] = categoryCount(id);
   const count = done + " / " + total + " 已记录";
+  if (id === "crests") return done + " / " + total + " 种纹章已解锁";
   if (id === "maps") return done + " / " + total + " 张区域地图 · 一键补全同时开启全房间显示";
   if (id === "tools") return count + " · 丝弹需单独选择修复版本";
   if (id === "memory-locket") {
@@ -2448,6 +2562,13 @@ render();
             <button type="button" class="primary" id="batch">补齐本类</button>
           </div>
         </header>
+        <div id="crest-setting" class="crest-setting" hidden>
+          <div>
+            <label for="crest-choice">装备纹章</label>
+            <p id="crest-current"></p>
+          </div>
+          <select id="crest-choice" aria-describedby="crest-current"></select>
+        </div>
         <div class="filters">
           <div class="search-field"><input id="search" type="search" aria-label="搜索项目" placeholder="搜索名称、区域或编号"></div>
           <label><input id="missing" type="checkbox"> 只看缺项</label>
@@ -2498,6 +2619,8 @@ render();
 - 丝弹三种修复版和弹容量: https://hollowknight.wiki/w/Silkshot
 - 区域地图及获取方式: https://hollowknight.wiki/w/Map_and_Quill_(Silksong)#Maps
 - 地图覆盖规则: https://github.com/betorzdev/pharloom-calculator/blob/main/js/rooms.js
+- 当前纹章与各阶段的存档结构: https://github.com/betorzdev/pharloom-calculator/blob/main/js/savefile.js
+- 猎手纹章进化: https://hollowknight.wiki/w/Hunter_Crest
 - Hollow Knight Wiki: https://hollowknight.wiki/w/Save_Data_(Silksong)
   Game facts cross-checked against entries listed there. Game text and names belong to their respective owners.
 

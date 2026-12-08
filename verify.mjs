@@ -97,6 +97,29 @@ assert.equal(display.playerData.mapAllRooms, true);
 assert.deepEqual(display.playerData.scenesVisited, noQuill.playerData.scenesVisited);
 assert.deepEqual(display.playerData.scenesMapped, noQuill.playerData.scenesMapped);
 
+const equipId = "crest:equipped";
+const findCrest = (save, id) => save.playerData.ToolEquips.savedData.find(entry => entry.Name === id)?.Data;
+const crestIds = ["Hunter", "Hunter_v2", "Hunter_v3", "Reaper", "Wanderer", "Warrior", "Witch", "Toolmaster", "Spell"];
+for (const id of crestIds) {
+  const updated = prepareEdit(original, new Map([[equipId, id]]));
+  assert.equal(updated.save.playerData.CurrentCrestID, id);
+  assert(findCrest(updated.save, id)?.IsUnlocked);
+  if (id !== "Hunter") assert.equal(updated.save.playerData.PreviousCrestID, "Hunter");
+  assert.deepEqual(updated.save.playerData.scenesVisited, original.playerData.scenesVisited);
+  encodeCheck(updated.save);
+}
+const evolved = prepareEdit(original, new Map([[equipId, "Hunter_v3"]])).save;
+assert(findCrest(evolved, "Hunter_v2")?.IsUnlocked);
+assert.deepEqual(findCrest(evolved, "Hunter_v3").Slots, findCrest(original, "Hunter").Slots);
+const downgraded = prepareEdit(evolved, new Map([[equipId, "Hunter_v2"]])).save;
+assert.equal(downgraded.playerData.CurrentCrestID, "Hunter_v2");
+assert(findCrest(downgraded, "Hunter_v3")?.IsUnlocked);
+const special = structuredClone(original);
+special.playerData.CurrentCrestID = "Cursed";
+assert.equal(prepareEdit(special, new Map([[equipId, "Warrior"]])).changes.length, 0);
+const crestBatch = new Set(rows.filter(row => row.category === "crests" && row.operation?.type !== "equip-crest").map(row => row.id));
+assert.equal(prepareEdit(original, crestBatch).save.playerData.CurrentCrestID, "Hunter");
+
 const chosen = select(row => ["flea", "journal", "mementos"].includes(row.category));
 const held = prepareEdit(original, chosen);
 const claimed = prepareEdit(original, chosen, false);
