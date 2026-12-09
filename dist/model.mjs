@@ -13,6 +13,7 @@ export const categories = [
   ["needle", "针强化"],
   ["memory-locket", "忆境纪念盒"],
   ["maps", "地图"],
+  ["bellways", "钟道站"],
   ["mementos", "忆痕"],
   ["journal", "猎人图鉴"],
   ["upgrades", "纹章与其他升级"],
@@ -120,6 +121,20 @@ const areaMaps = [
   ["HasSlabMap", "罪石牢狱", "从虫壳获取 · 需对应牢房钥匙"],
   ["HasWeavehomeMap", "阿特拉织巢", "从石碑获取"],
   ["HasAbyssMap", "深渊", "从石碑获取"],
+];
+const bellwayStations = [
+  ["骸底镇", "UnlockedFastTravel", 0],
+  ["髓骨洞窟", "UnlockedFastTravel", 0],
+  ["深坞", "UnlockedDocksStation", 40],
+  ["远野", "UnlockedBoneforestEastStation", 40],
+  ["灰沼", "UnlockedGreymoorStation", 60],
+  ["钟心镇", "UnlockedBelltownStation", 60],
+  ["甲木林", "UnlockedShellwoodStation", 40],
+  ["风蚀长阶", "UnlockedCoralTowerStation", 60],
+  ["罪石牢狱", "UnlockedPeakStation", 40],
+  ["大钟道", "UnlockedCityStation", 80],
+  ["迷瘴", "UnlockedShadowStation", 80],
+  ["腐殖渠", "UnlockedAqueductStation", 80],
 ];
 const steelSoul = p => p.permadeathMode > 0;
 const named = (group, id) => group?.savedData?.find(entry => entry.Name === id)?.Data;
@@ -334,6 +349,17 @@ function rowsForMaps(p) {
   ];
 }
 
+function rowsForBellways(p) {
+  const canTravel = p.UnlockedFastTravel === true;
+  return bellwayStations.map(([title, key, toll], index) => {
+    const opened = p[key] === true;
+    const price = toll ? "游戏内开通费用 " + toll + " 念珠" : "随钟道兽的快速旅行一起开通";
+    return addRow("bellway:" + index, "bellways", title + "站", opened ? "" : price,
+      opened ? "owned" : "missing", canTravel && toll ? { type: "bellway", key } : null,
+      opened ? "已开通" : "未开通");
+  });
+}
+
 export function inspect(save) {
   const p = save.playerData;
   const marks = markMap(save);
@@ -348,6 +374,7 @@ export function inspect(save) {
     ...rowsForJournal(p),
     ...rowsForCrests(p),
     ...rowsForMaps(p),
+    ...rowsForBellways(p),
     ...rowsForInventory(p),
   ];
 }
@@ -606,6 +633,10 @@ export function prepareEdit(original, selected, keepRewards = true) {
         grantMapQuill(p);
         p.mapAllRooms = true;
         changed(row.title, "已开启当前章节的全房间显示，保留原探索记录");
+        break;
+      case "bellway":
+        p[op.key] = true;
+        changed(row.title, "已开通钟道兽快速旅行");
         break;
       case "slot": {
         const slot = equippedCrest(p, op.key)?.Slots?.[op.index];

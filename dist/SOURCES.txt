@@ -11,6 +11,8 @@
 - 地图覆盖规则: https://github.com/betorzdev/pharloom-calculator/blob/main/js/rooms.js
 - 当前纹章与各阶段的存档结构: https://github.com/betorzdev/pharloom-calculator/blob/main/js/savefile.js
 - 猎手纹章进化: https://hollowknight.wiki/w/Hunter_Crest
+- 钟道站及开通字段: https://hollowknight.wiki/w/Fast_Travel_(Silksong)#Bellways
+  对照 Silksong Tracker 的 src/data/completion.json 内 station 条目。
 - Hollow Knight Wiki: https://hollowknight.wiki/w/Save_Data_(Silksong)
   Game facts cross-checked against entries listed there. Game text and names belong to their respective owners.
 

@@ -97,6 +97,25 @@ assert.equal(display.playerData.mapAllRooms, true);
 assert.deepEqual(display.playerData.scenesVisited, noQuill.playerData.scenesVisited);
 assert.deepEqual(display.playerData.scenesMapped, noQuill.playerData.scenesMapped);
 
+const bellways = rows.filter(row => row.category === "bellways");
+assert.equal(bellways.length, 12);
+assert.equal(bellways.filter(row => row.state === "owned").length, 10);
+assert.deepEqual(new Set(bellways.filter(row => row.state === "missing").map(row => row.operation.key)),
+  new Set(["UnlockedShadowStation", "UnlockedAqueductStation"]));
+const bellwayIds = new Set(bellways.map(row => row.id));
+const opened = prepareEdit(original, bellwayIds);
+assert.equal(opened.changes.length, 2);
+assert.deepEqual(opened.save, {
+  ...original,
+  playerData: { ...original.playerData, UnlockedShadowStation: true, UnlockedAqueductStation: true },
+});
+assert.equal(inspect(opened.save).filter(row => row.category === "bellways" && row.state === "owned").length, 12);
+assert.equal(prepareEdit(opened.save, bellwayIds).changes.length, 0);
+encodeCheck(opened.save);
+const noBellBeast = structuredClone(original);
+Object.assign(noBellBeast.playerData, { UnlockedFastTravel: false, defeatedBellBeast: false });
+assert.equal(prepareEdit(noBellBeast, bellwayIds).changes.length, 0);
+
 const equipId = "crest:equipped";
 const findCrest = (save, id) => save.playerData.ToolEquips.savedData.find(entry => entry.Name === id)?.Data;
 const crestIds = ["Hunter", "Hunter_v2", "Hunter_v3", "Reaper", "Wanderer", "Warrior", "Witch", "Toolmaster", "Spell"];

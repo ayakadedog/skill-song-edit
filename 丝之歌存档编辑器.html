@@ -1427,6 +1427,7 @@ const categories = [
   ["needle", "针强化"],
   ["memory-locket", "忆境纪念盒"],
   ["maps", "地图"],
+  ["bellways", "钟道站"],
   ["mementos", "忆痕"],
   ["journal", "猎人图鉴"],
   ["upgrades", "纹章与其他升级"],
@@ -1534,6 +1535,20 @@ const areaMaps = [
   ["HasSlabMap", "罪石牢狱", "从虫壳获取 · 需对应牢房钥匙"],
   ["HasWeavehomeMap", "阿特拉织巢", "从石碑获取"],
   ["HasAbyssMap", "深渊", "从石碑获取"],
+];
+const bellwayStations = [
+  ["骸底镇", "UnlockedFastTravel", 0],
+  ["髓骨洞窟", "UnlockedFastTravel", 0],
+  ["深坞", "UnlockedDocksStation", 40],
+  ["远野", "UnlockedBoneforestEastStation", 40],
+  ["灰沼", "UnlockedGreymoorStation", 60],
+  ["钟心镇", "UnlockedBelltownStation", 60],
+  ["甲木林", "UnlockedShellwoodStation", 40],
+  ["风蚀长阶", "UnlockedCoralTowerStation", 60],
+  ["罪石牢狱", "UnlockedPeakStation", 40],
+  ["大钟道", "UnlockedCityStation", 80],
+  ["迷瘴", "UnlockedShadowStation", 80],
+  ["腐殖渠", "UnlockedAqueductStation", 80],
 ];
 const steelSoul = p => p.permadeathMode > 0;
 const named = (group, id) => group?.savedData?.find(entry => entry.Name === id)?.Data;
@@ -1748,6 +1763,17 @@ function rowsForMaps(p) {
   ];
 }
 
+function rowsForBellways(p) {
+  const canTravel = p.UnlockedFastTravel === true;
+  return bellwayStations.map(([title, key, toll], index) => {
+    const opened = p[key] === true;
+    const price = toll ? "游戏内开通费用 " + toll + " 念珠" : "随钟道兽的快速旅行一起开通";
+    return addRow("bellway:" + index, "bellways", title + "站", opened ? "" : price,
+      opened ? "owned" : "missing", canTravel && toll ? { type: "bellway", key } : null,
+      opened ? "已开通" : "未开通");
+  });
+}
+
 function inspect(save) {
   const p = save.playerData;
   const marks = markMap(save);
@@ -1762,6 +1788,7 @@ function inspect(save) {
     ...rowsForJournal(p),
     ...rowsForCrests(p),
     ...rowsForMaps(p),
+    ...rowsForBellways(p),
     ...rowsForInventory(p),
   ];
 }
@@ -2020,6 +2047,10 @@ function prepareEdit(original, selected, keepRewards = true) {
         grantMapQuill(p);
         p.mapAllRooms = true;
         changed(row.title, "已开启当前章节的全房间显示，保留原探索记录");
+        break;
+      case "bellway":
+        p[op.key] = true;
+        changed(row.title, "已开通钟道兽快速旅行");
         break;
       case "slot": {
         const slot = equippedCrest(p, op.key)?.Slots?.[op.index];
@@ -2306,7 +2337,12 @@ function updateList() {
   areaButton.onclick = () => queue(missingMaps.map(row => row.id), true);
   batch.hidden = category === "overview" || category === "inventory" || !canEdit(source.json);
   batch.disabled = !available.length;
-  batch.textContent = ({ mementos: "一键收集忆痕", journal: "一键补全图鉴", maps: "一键补全地图" })[category] ?? "补齐本类";
+  batch.textContent = ({
+    mementos: "一键收集忆痕",
+    journal: "一键补全图鉴",
+    maps: "一键补全地图",
+    bellways: "一键开通钟道站",
+  })[category] ?? "补齐本类";
   batch.onclick = () => queue(available.map(row => row.id), true);
   if (category === "overview") {
     items.replaceChildren(...overviewItems());
@@ -2356,6 +2392,10 @@ function sectionDetails(id) {
   const count = done + " / " + total + " 已记录";
   if (id === "crests") return done + " / " + total + " 种纹章已解锁";
   if (id === "maps") return done + " / " + total + " 张区域地图 · 一键补全同时开启全房间显示";
+  if (id === "bellways") {
+    return done + " / " + total + " 站已开通"
+      + (source.json.playerData.UnlockedFastTravel ? "" : " · 先在游戏中解救钟道兽并开通快速旅行");
+  }
   if (id === "tools") return count + " · 丝弹需单独选择修复版本";
   if (id === "memory-locket") {
     const { lockets, locketTotal } = overview(source.json, rows);
@@ -2621,6 +2661,8 @@ render();
 - 地图覆盖规则: https://github.com/betorzdev/pharloom-calculator/blob/main/js/rooms.js
 - 当前纹章与各阶段的存档结构: https://github.com/betorzdev/pharloom-calculator/blob/main/js/savefile.js
 - 猎手纹章进化: https://hollowknight.wiki/w/Hunter_Crest
+- 钟道站及开通字段: https://hollowknight.wiki/w/Fast_Travel_(Silksong)#Bellways
+  对照 Silksong Tracker 的 src/data/completion.json 内 station 条目。
 - Hollow Knight Wiki: https://hollowknight.wiki/w/Save_Data_(Silksong)
   Game facts cross-checked against entries listed there. Game text and names belong to their respective owners.
 

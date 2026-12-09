@@ -202,7 +202,12 @@ function updateList() {
   areaButton.onclick = () => queue(missingMaps.map(row => row.id), true);
   batch.hidden = category === "overview" || category === "inventory" || !canEdit(source.json);
   batch.disabled = !available.length;
-  batch.textContent = ({ mementos: "一键收集忆痕", journal: "一键补全图鉴", maps: "一键补全地图" })[category] ?? "补齐本类";
+  batch.textContent = ({
+    mementos: "一键收集忆痕",
+    journal: "一键补全图鉴",
+    maps: "一键补全地图",
+    bellways: "一键开通钟道站",
+  })[category] ?? "补齐本类";
   batch.onclick = () => queue(available.map(row => row.id), true);
   if (category === "overview") {
     items.replaceChildren(...overviewItems());
@@ -252,6 +257,10 @@ function sectionDetails(id) {
   const count = done + " / " + total + " 已记录";
   if (id === "crests") return done + " / " + total + " 种纹章已解锁";
   if (id === "maps") return done + " / " + total + " 张区域地图 · 一键补全同时开启全房间显示";
+  if (id === "bellways") {
+    return done + " / " + total + " 站已开通"
+      + (source.json.playerData.UnlockedFastTravel ? "" : " · 先在游戏中解救钟道兽并开通快速旅行");
+  }
   if (id === "tools") return count + " · 丝弹需单独选择修复版本";
   if (id === "memory-locket") {
     const { lockets, locketTotal } = overview(source.json, rows);
