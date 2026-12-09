@@ -145,7 +145,8 @@ function rowNode(row, preview = false) {
     }
   } else if (editable(row)) {
     button.dataset.item = row.id;
-    button.textContent = pending ? "移除" : "补齐";
+    button.textContent = pending ? "移除" : row.operation.type === "station" ? "开通"
+      : row.operation.type === "lift" ? "解锁" : "补齐";
     button.setAttribute("aria-label", button.textContent + " " + row.title);
     button.addEventListener("click", () => queue([row.id], !pending));
   } else {
@@ -207,6 +208,8 @@ function updateList() {
     journal: "一键补全图鉴",
     maps: "一键补全地图",
     bellways: "一键开通钟道站",
+    ventrica: "一键开通管道站",
+    lifts: "一键解锁可用电梯",
   })[category] ?? "补齐本类";
   batch.onclick = () => queue(available.map(row => row.id), true);
   if (category === "overview") {
@@ -261,6 +264,8 @@ function sectionDetails(id) {
     return done + " / " + total + " 站已开通"
       + (source.json.playerData.UnlockedFastTravel ? "" : " · 先在游戏中解救钟道兽并开通快速旅行");
   }
+  if (id === "ventrica") return done + " / " + total + " 站已开通 · 圣脉枢管 · 进入圣堡或圣堡工场后可编辑";
+  if (id === "lifts") return "提前解锁已经到达的电梯，保留其停靠楼层。";
   if (id === "tools") return count + " · 丝弹需单独选择修复版本";
   if (id === "memory-locket") {
     const { lockets, locketTotal } = overview(source.json, rows);

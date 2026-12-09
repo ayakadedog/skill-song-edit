@@ -14,6 +14,8 @@ export const categories = [
   ["memory-locket", "忆境纪念盒"],
   ["maps", "地图"],
   ["bellways", "钟道站"],
+  ["ventrica", "圣堡管道站"],
+  ["lifts", "电梯"],
   ["mementos", "忆痕"],
   ["journal", "猎人图鉴"],
   ["upgrades", "纹章与其他升级"],
@@ -135,6 +137,26 @@ const bellwayStations = [
   ["大钟道", "UnlockedCityStation", 80],
   ["迷瘴", "UnlockedShadowStation", 80],
   ["腐殖渠", "UnlockedAqueductStation", 80],
+];
+
+const ventricaStations = [
+  ["忆廊", "UnlockedArboriumTube"],
+  ["高庭", "UnlockedHangTube"],
+  ["始源钟殿", "UnlockedEnclaveTube"],
+  ["圣咏殿", "UnlockedSongTube"],
+  ["圣堡钟道", "UnlockedCityBellwayTube"],
+  ["圣堡工场", "UnlockedUnderTube"],
+];
+
+const sceneLifts = [
+  ["灰沼 · 半途之家电梯", "Greymoor_03", "Hornet_cage_rect_lift_greymoor"],
+  ["钟心镇 · 矿井电梯", "Belltown_06", "Mines Lift"],
+  ["甲木林 · 东侧电梯", "Shellwood_01b", "Hornet_cage_rect_lift"],
+  ["甲木林 · 西侧电梯", "Shellwood_02", "Hornet_cage_rect_lift"],
+  ["卡拉卡沙丘 · 电梯", "Coral_38", "Hornet_cage_rect_lift"],
+  ["阿特拉织巢 · 电梯供电", "Weave_12", "weaver_lift_power_chamber"],
+  ["迷瘴 · 织巢电梯供电", "Shadow_Weavehome", "weaver_lift_power_chamber"],
+  ["白愈厅 · 入口电梯", "Ward_01", "under_lift_large"],
 ];
 const steelSoul = p => p.permadeathMode > 0;
 const named = (group, id) => group?.savedData?.find(entry => entry.Name === id)?.Data;
@@ -355,9 +377,54 @@ function rowsForBellways(p) {
     const opened = p[key] === true;
     const price = toll ? "游戏内开通费用 " + toll + " 念珠" : "随钟道兽的快速旅行一起开通";
     return addRow("bellway:" + index, "bellways", title + "站", opened ? "" : price,
-      opened ? "owned" : "missing", canTravel && toll ? { type: "bellway", key } : null,
+      opened ? "owned" : "missing", canTravel && toll ? { type: "station", key } : null,
       opened ? "已开通" : "未开通");
   });
+}
+
+function rowsForVentrica(p) {
+  const hasNetwork = ventricaStations.some(([, key]) => p[key] === true)
+    || p.scenesVisited?.includes("Tube_Hub");
+  const canTravel = hasNetwork || p.visitedCitadel === true || p.visitedUnderstore === true;
+  return [
+    addRow("tube:hub", "ventrica", "终界站", "开通任一管道站后自动可用",
+      hasNetwork ? "owned" : "missing", null, hasNetwork ? "已开通" : "未开通"),
+    ...ventricaStations.map(([title, key]) => {
+      const opened = p[key] === true;
+      const detail = key === "UnlockedEnclaveTube" && act(p) === 3
+        ? "第三幕可能有瓦砾堵住入口，可在游戏里从内侧打通"
+        : opened ? "" : "游戏内开通费用 80 念珠";
+      return addRow("tube:" + key, "ventrica", title + "管道站", detail,
+        opened ? "owned" : "missing", canTravel && typeof p[key] === "boolean" ? { type: "station", key } : null,
+        opened ? "已开通" : "未开通");
+    }),
+  ];
+}
+
+function rowsForLifts(p, marks) {
+  const rows = sceneLifts.map(([title, scene, key]) => {
+    const condition = ["bool", scene, key];
+    const opened = hasCondition(p, marks, condition);
+    const visited = marks.has(JSON.stringify([scene, key])) || p.scenesVisited?.includes(scene);
+    const hasKey = scene !== "Ward_01" || collected(p, "Ward Key");
+    const detail = !visited ? "到达该房间后可编辑"
+      : !hasKey && !opened ? "需要白愈厅钥匙" : "";
+    return addRow("lift:" + scene, "lifts", title, detail, opened ? "owned" : "missing",
+      visited && hasKey ? { type: "lift", condition } : null, opened ? "已解锁" : "未解锁");
+  });
+  const chapter = act(p);
+  const hasMelodies = p.HasMelodyArchitect && p.HasMelodyLibrarian && p.HasMelodyConductor;
+  const active = chapter === 2;
+  const opened = p.UnlockedMelodyLift === true;
+  const canOpen = active && hasMelodies && p.defeatedCogworkDancers;
+  rows.push(addRow("lift:cradle", "lifts", "机枢核心 → 摇篮圣所电梯",
+    chapter === 3 ? "第三幕需通过灵丝升腾进入摇篮圣所" : opened || canOpen ? "" : "需要击败机枢舞者并习得三重旋律",
+    chapter === 3 ? "unknown" : opened ? "owned" : "missing",
+    canOpen ? { type: "lift", condition: ["flag", "UnlockedMelodyLift"] } : null,
+    chapter === 3 ? "剧情停用" : opened ? "已解锁" : "未解锁"));
+  rows.push(addRow("lift:grand-gate", "lifts", "巨扉圣门 → 圣堡工场电梯",
+    "此电梯会在剧情中坠毁", "unknown", null, p.understoreLiftBroke ? "已坠毁" : "剧情电梯"));
+  return rows;
 }
 
 export function inspect(save) {
@@ -375,6 +442,8 @@ export function inspect(save) {
     ...rowsForCrests(p),
     ...rowsForMaps(p),
     ...rowsForBellways(p),
+    ...rowsForVentrica(p),
+    ...rowsForLifts(p, marks),
     ...rowsForInventory(p),
   ];
 }
@@ -634,9 +703,13 @@ export function prepareEdit(original, selected, keepRewards = true) {
         p.mapAllRooms = true;
         changed(row.title, "已开启当前章节的全房间显示，保留原探索记录");
         break;
-      case "bellway":
+      case "station":
         p[op.key] = true;
-        changed(row.title, "已开通钟道兽快速旅行");
+        changed(row.title, "已开通快速旅行");
+        break;
+      case "lift":
+        writeCondition(p, save, marks, op.condition);
+        changed(row.title, "已解锁电梯");
         break;
       case "slot": {
         const slot = equippedCrest(p, op.key)?.Slots?.[op.index];

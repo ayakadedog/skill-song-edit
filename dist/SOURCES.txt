@@ -13,6 +13,11 @@
 - 猎手纹章进化: https://hollowknight.wiki/w/Hunter_Crest
 - 钟道站及开通字段: https://hollowknight.wiki/w/Fast_Travel_(Silksong)#Bellways
   对照 Silksong Tracker 的 src/data/completion.json 内 station 条目。
+- 圣堡管道站: https://hollowknight.wiki/w/Fast_Travel_(Silksong)#Ventrica
+  对照 Silksong Tracker 的管道站条目与 1.0.30000 的 PlayerData、TubeTravelLocations。
+- 电梯解锁: 对照 1.0.30000 场景中的 PersistentBoolItem、LiftControl 和 PlayMakerFSM，
+  以及原生存档的 persistentBools 和 persistentInts。后者保存停靠楼层。
+  剧情条件见 https://hollowknight.wiki/w/Save_Data_(Silksong)/Save_Points
 - Hollow Knight Wiki: https://hollowknight.wiki/w/Save_Data_(Silksong)
   Game facts cross-checked against entries listed there. Game text and names belong to their respective owners.
 

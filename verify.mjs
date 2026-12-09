@@ -116,6 +116,65 @@ const noBellBeast = structuredClone(original);
 Object.assign(noBellBeast.playerData, { UnlockedFastTravel: false, defeatedBellBeast: false });
 assert.equal(prepareEdit(noBellBeast, bellwayIds).changes.length, 0);
 
+const tubeRows = rows.filter(row => row.category === "ventrica");
+const tubeIds = new Set(tubeRows.map(row => row.id));
+assert.equal(tubeRows.length, 7);
+assert.equal(owned(original, "ventrica"), 4);
+assert.equal(tubeRows.find(row => row.id === "tube:hub").operation, null);
+const tubesOpened = prepareEdit(original, tubeIds);
+assert.equal(tubesOpened.changes.length, 3);
+assert.equal(owned(tubesOpened.save, "ventrica"), 7);
+assert.deepEqual(tubesOpened.save, {
+  ...original,
+  playerData: { ...original.playerData, UnlockedArboriumTube: true, UnlockedHangTube: true, UnlockedSongTube: true },
+});
+assert.equal(prepareEdit(tubesOpened.save, tubeIds).changes.length, 0);
+encodeCheck(tubesOpened.save);
+
+const beforeCitadel = structuredClone(original);
+for (const row of tubeRows.slice(1)) beforeCitadel.playerData[row.id.slice("tube:".length)] = false;
+Object.assign(beforeCitadel.playerData, { visitedCitadel: false, visitedUnderstore: false });
+beforeCitadel.playerData.scenesVisited = beforeCitadel.playerData.scenesVisited.filter(scene => scene !== "Tube_Hub");
+assert.equal(owned(beforeCitadel, "ventrica"), 0);
+assert.equal(prepareEdit(beforeCitadel, tubeIds).changes.length, 0);
+beforeCitadel.playerData.visitedUnderstore = true;
+const firstTube = prepareEdit(beforeCitadel, new Set(["tube:UnlockedUnderTube"]));
+assert.equal(firstTube.changes.length, 1);
+assert.equal(owned(firstTube.save, "ventrica"), 2);
+
+const sampleWithLockedLifts = structuredClone(original);
+const persistent = sampleWithLockedLifts.sceneData.persistentBools.serializedList;
+const liftInGreymoor = persistent.find(mark => mark.SceneName === "Greymoor_03"
+  && mark.ID === "Hornet_cage_rect_lift_greymoor");
+liftInGreymoor.Value = false;
+sampleWithLockedLifts.playerData.scenesVisited.push("Weave_12");
+const selectedLifts = new Set(["lift:Greymoor_03", "lift:Weave_12", "lift:Shadow_Weavehome",
+  "lift:cradle", "lift:grand-gate"]);
+const liftsOpened = prepareEdit(sampleWithLockedLifts, selectedLifts);
+assert.equal(liftsOpened.changes.length, 2);
+assert.deepEqual(liftsOpened.save.playerData, sampleWithLockedLifts.playerData);
+assert.deepEqual(liftsOpened.save.sceneData.persistentInts, original.sceneData.persistentInts);
+const expectedLifts = structuredClone(sampleWithLockedLifts);
+const expectedMarks = expectedLifts.sceneData.persistentBools.serializedList;
+expectedMarks[persistent.indexOf(liftInGreymoor)].Value = true;
+expectedMarks.push({ SceneName: "Weave_12", ID: "weaver_lift_power_chamber", Value: true, Mutator: 0 });
+assert.deepEqual(liftsOpened.save, expectedLifts);
+assert.equal(prepareEdit(liftsOpened.save, selectedLifts).changes.length, 0);
+encodeCheck(liftsOpened.save);
+
+const beforeCradle = structuredClone(original);
+Object.assign(beforeCradle.playerData, {
+  act2Started: true, HasMelodyArchitect: true, HasMelodyLibrarian: true, HasMelodyConductor: true,
+});
+const cradleLift = new Set(["lift:cradle"]);
+const cradleOpened = prepareEdit(beforeCradle, cradleLift);
+assert.equal(cradleOpened.changes.length, 1);
+assert.deepEqual(cradleOpened.save, {
+  ...beforeCradle, playerData: { ...beforeCradle.playerData, UnlockedMelodyLift: true },
+});
+beforeCradle.playerData.act3_wokeUp = true;
+assert.equal(prepareEdit(beforeCradle, cradleLift).changes.length, 0);
+
 const equipId = "crest:equipped";
 const findCrest = (save, id) => save.playerData.ToolEquips.savedData.find(entry => entry.Name === id)?.Data;
 const crestIds = ["Hunter", "Hunter_v2", "Hunter_v3", "Reaper", "Wanderer", "Warrior", "Witch", "Toolmaster", "Spell"];
