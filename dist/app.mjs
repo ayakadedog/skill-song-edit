@@ -1,5 +1,5 @@
 import { readSave, writeSave } from "./codec.mjs";
-import { canEdit, categories, inspect, overview, prepareEdit } from "./model.mjs";
+import { canEdit, categories, completionBreakdown, inspect, overview, prepareEdit } from "./model.mjs";
 
 const byId = id => document.getElementById(id);
 const fileInput = byId("file");
@@ -92,7 +92,44 @@ function selectCategory(id) {
   window.scrollTo(0, 0);
 }
 
+function scoreDetails() {
+  const panel = byId("score");
+  const current = source.score;
+  panel.hidden = !current;
+  if (!current) return;
+  const after = selected.size ? completionBreakdown(prepareEdit(source.json, selected, keep.checked).save) : current;
+  const summary = ["实算 " + current.score + "% / " + current.max + "%"];
+  if (current.sea !== null) summary.push("本体 " + current.base + "/100", "悲恸之海 " + current.sea + "/7");
+  if (selected.size) summary.push("预计 " + after.score + "%");
+  byId("score-total").textContent = summary.join("　");
+  const body = byId("score-body");
+  body.replaceChildren();
+  if (current.score !== source.json.playerData.completionPercentage) {
+    body.append(element("p", "存档记录与实算值不同。编辑器不改写完成度数字，最终以游戏重新计算为准。", "score-warning"));
+  }
+  body.append(element("p", "每项计 1%。展开分类查看当前缺项。预计值只计入将写入的改动，保留领取的奖励暂不计入。"));
+  current.groups.forEach((group, i) => {
+    const next = after.groups[i];
+    const detail = element("details");
+    const head = element("summary");
+    const bar = element("progress", "", "collection-progress");
+    bar.max = group.total;
+    bar.value = group.earned;
+    bar.setAttribute("aria-label", group.label + "完成度");
+    const gain = next.earned - group.earned;
+    head.append(element("span", group.label), bar, element("strong", group.earned + "/" + group.total
+      + (gain ? "　预计 " + next.earned : "")));
+    detail.append(head);
+    if (group.hint) detail.append(element("p", group.hint));
+    detail.append(element("p", group.missing.length ? "还缺 " + group.missing.join("、") : "全部达成"));
+    if (gain) detail.append(element("p", next.missing.length ? "修改后还缺 " + next.missing.join("、") : "修改后全部达成"));
+    detail.open = group.missing.length > 0 && group.missing.length <= 3;
+    body.append(detail);
+  });
+}
+
 function stats() {
+  scoreDetails();
   const data = overview(source.json, rows);
   const values = [
     ["游戏内完成度", data.completion],
@@ -353,7 +390,8 @@ async function importFile(file) {
     if (revision !== importRevision) return;
     const json = readSave(bytes);
     const inspected = inspect(json);
-    source = { name: file.name, bytes, json };
+    source = { name: file.name, bytes, json, score: completionBreakdown(json) };
+    byId("score").open = false;
     rows = inspected;
     selected.clear();
     history.length = 0;
@@ -385,8 +423,9 @@ function editedName() {
 }
 
 function updatePreview() {
-  const { changes, deferred } = prepareEdit(source.json, selected, keep.checked);
+  const { changes, deferred, save } = prepareEdit(source.json, selected, keep.checked);
   byId("export-label").textContent = editedName() + " · " + changes.length + " 项将写入"
+    + " · 完成度 " + source.score.score + "% → 预计 " + completionBreakdown(save).score + "%"
     + (deferred.length ? " · " + deferred.length + " 项留待游戏内处理或补足条件" : "");
   const all = [...changes.map(item => ({ ...item, state: "pending", statusText: "将写入" })),
     ...deferred.map(item => ({ ...item, state: "unknown", statusText: "暂未写入" }))];
@@ -437,6 +476,6 @@ byId("review").addEventListener("click", () => {
   updatePreview();
   dialog.showModal();
 });
-keep.addEventListener("change", updatePreview);
+keep.addEventListener("change", () => { updatePreview(); scoreDetails(); });
 byId("download").addEventListener("click", exportEdited);
 render();

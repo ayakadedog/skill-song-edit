@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createDecipheriv } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { readSave, writeSave } from "./dist/codec.mjs";
-import { canEdit, inspect, prepareEdit } from "./dist/model.mjs";
+import { canEdit, completionBreakdown, inspect, prepareEdit } from "./dist/model.mjs";
 
 const input = process.argv[2];
 if (!input) throw new Error("Run with a path to the read-only user1.dat test sample.");
@@ -26,6 +26,18 @@ const encodeCheck = save => {
 
 assert(canEdit(original));
 assert.equal(original.playerData.completionPercentage, 53);
+assert.equal(completionBreakdown(original).score, 53);
+const scoreSample = structuredClone(original);
+const player = scoreSample.playerData;
+player.heartPieces = 3;
+player.silkSpoolParts = 1;
+assert.equal(completionBreakdown(scoreSample).score, 53);
+player.version = "1.1.33339";
+const seaSelection = new Set(inspect(scoreSample).filter(row => row.operation?.seaPoint).map(row => row.id));
+const seaResult = prepareEdit(scoreSample, seaSelection).save;
+assert.equal(completionBreakdown(seaResult).sea, 7);
+assert.equal(completionBreakdown(seaResult).score, 60);
+assert.equal(seaResult.playerData.completionPercentage, 53);
 assert.equal(owned(original, "flea"), 15);
 assert.equal(owned(original, "mask-shard"), 5);
 assert.equal(owned(original, "memory-locket"), 7);
@@ -270,6 +282,9 @@ if (process.argv[3]) {
   assert.equal(inspect(finished.save).filter(row => row.operation?.seaPoint && row.state === "owned").length, 7);
   assert.equal(finished.save.playerData.defeatedBlueAngel, false);
   assert.equal(finished.save.playerData.completionPercentage, 106);
+  assert.equal(completionBreakdown(sea).score, 106);
+  assert.deepEqual(completionBreakdown(sea).groups.at(-1).missing, ["深海珍珠"]);
+  assert.equal(completionBreakdown(finished.save).score, 107);
   const journalIds = new Set(seaRows.filter(row => row.category === "journal").map(row => row.id));
   assert.equal(journalIds.size, 264);
   assert.equal(owned(prepareEdit(sea, journalIds).save, "journal"), 264);

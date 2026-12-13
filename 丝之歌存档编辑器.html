@@ -253,6 +253,23 @@ main { margin-left: var(--rail); min-width: 0; }
 .import-details div { display: flex; gap: .6rem; }
 .import-details dt { color: var(--subtle); }
 
+.score { margin-bottom: 1.15rem; background: var(--surface); border: 1px solid var(--line); border-radius: .65rem; }
+.score summary { cursor: pointer; padding: .9rem 1rem; font-weight: 600; }
+.score summary::marker { color: var(--blue); }
+.score strong { color: var(--blue-text); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.score > summary strong { display: inline-block; margin-left: .75rem; }
+#score-body { padding: 0 1rem .35rem; font-size: .875rem; }
+#score-body p { color: var(--muted); margin-bottom: .65rem; overflow-wrap: anywhere; }
+#score-body .score-warning { color: #924500; }
+#score-body details { border-top: 1px solid var(--line); }
+#score-body summary { padding: .65rem 0; }
+#score-body summary span { display: inline-block; width: 5rem; }
+#score-body progress { width: min(42%, 23rem); vertical-align: middle; }
+#score-body strong { float: right; }
+@media (max-width: 570px) {
+  .score > summary strong { display: block; margin: .35rem 0 0; line-height: 1.8; }
+  #score-body progress { display: none; }
+}
 .workspace { padding-bottom: 6rem; }
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9rem; margin-bottom: 1.15rem; }
 .stat {
@@ -1713,6 +1730,41 @@ function canEdit(save) {
   return save.playerData.version === "1.0.30000" || seaVersion(save.playerData);
 }
 
+// 每项计 1%，用独立的计分条件区分收集记录与游戏完成度。
+function completionBreakdown(save) {
+  if (!canEdit(save)) return null;
+  const p = save.playerData;
+  const groups = [];
+  function group(label, entries, hint = "") {
+    const missing = entries.filter(([, done]) => !done).map(([name]) => name);
+    groups.push({ label, hint, missing, total: entries.length, earned: entries.length - missing.length });
+  }
+  const levels = (name, count, max) => Array.from({ length: max },
+    (_, i) => [name + " " + (i + 1), count >= i + 1]);
+  const arts = new Set(["hasDash", "hasWalljump", "hasHarpoonDash", "hasSuperJump",
+    "hasNeedolin", "hasChargeSlash", "HasBoundCrestUpgrader"]);
+  const flags = list => list.map(([title, flag]) => [title, p[flag] === true]);
+  group("工具", rowsForTools(p).filter(row => !row.operation.seaPoint)
+    .map(row => [row.title, row.state === "owned"]), "同一工具的升级版或不同丝弹版本只计一次");
+  group("丝轴", levels("丝轴", p.silkMax - 9, 9), "每 2 个碎片合成一轴，散件 " + (p.silkSpoolParts ?? 0) + "/2");
+  group("工具升级", [...levels("工具袋", p.ToolPouchUpgrades, 4), ...levels("制作套件", p.ToolKitUpgrades, 4)]);
+  group("技能", flags(abilityCatalog.filter(([, key]) => arts.has(key))), "漂泊者斗篷、二段跳、小兽召唤和深渊挽歌不计分");
+  group("丝技", flags(abilityCatalog.filter(([, , , tool]) => tool)));
+  group("纹章", crests.slice(1).map(([key, title]) => [title, equippedCrest(p, key)?.IsUnlocked]), "猎手纹章和工具槽不计分");
+  group("面具", levels("新增面具", p.maxHealthBase - 5, 5), "每 4 个碎片合成一副，散件 " + (p.heartPieces ?? 0) + "/4");
+  group("骨针强化", levels("强化等级", p.nailUpgrades, 4));
+  group("丝心", levels("丝心", p.silkRegenMax, 3));
+  group("白花", [["白花（White Flower）", collected(p, "White Flower")]]);
+  const base = groups.reduce((sum, g) => sum + g.earned, 0);
+  if (seaVersion(p)) {
+    group("悲恸之海", [...seaTools.map(([key, title]) => [title, ownedTool(p, key)]),
+      [seafarer[1], equippedCrest(p, "Seafarer")?.IsUnlocked],
+      ["远航者纹章 · 进化", p.upgradedSeafarerCrest === true]]);
+  }
+  const sea = seaVersion(p) ? groups.at(-1).earned : null;
+  return { groups, base, sea, score: base + (sea ?? 0), max: sea === null ? 100 : 107 };
+}
+
 function markMap(save) {
   const values = new Map();
   for (const mark of save.sceneData.persistentBools.serializedList) {
@@ -2529,7 +2581,44 @@ function selectCategory(id) {
   window.scrollTo(0, 0);
 }
 
+function scoreDetails() {
+  const panel = byId("score");
+  const current = source.score;
+  panel.hidden = !current;
+  if (!current) return;
+  const after = selected.size ? completionBreakdown(prepareEdit(source.json, selected, keep.checked).save) : current;
+  const summary = ["实算 " + current.score + "% / " + current.max + "%"];
+  if (current.sea !== null) summary.push("本体 " + current.base + "/100", "悲恸之海 " + current.sea + "/7");
+  if (selected.size) summary.push("预计 " + after.score + "%");
+  byId("score-total").textContent = summary.join("　");
+  const body = byId("score-body");
+  body.replaceChildren();
+  if (current.score !== source.json.playerData.completionPercentage) {
+    body.append(element("p", "存档记录与实算值不同。编辑器不改写完成度数字，最终以游戏重新计算为准。", "score-warning"));
+  }
+  body.append(element("p", "每项计 1%。展开分类查看当前缺项。预计值只计入将写入的改动，保留领取的奖励暂不计入。"));
+  current.groups.forEach((group, i) => {
+    const next = after.groups[i];
+    const detail = element("details");
+    const head = element("summary");
+    const bar = element("progress", "", "collection-progress");
+    bar.max = group.total;
+    bar.value = group.earned;
+    bar.setAttribute("aria-label", group.label + "完成度");
+    const gain = next.earned - group.earned;
+    head.append(element("span", group.label), bar, element("strong", group.earned + "/" + group.total
+      + (gain ? "　预计 " + next.earned : "")));
+    detail.append(head);
+    if (group.hint) detail.append(element("p", group.hint));
+    detail.append(element("p", group.missing.length ? "还缺 " + group.missing.join("、") : "全部达成"));
+    if (gain) detail.append(element("p", next.missing.length ? "修改后还缺 " + next.missing.join("、") : "修改后全部达成"));
+    detail.open = group.missing.length > 0 && group.missing.length <= 3;
+    body.append(detail);
+  });
+}
+
 function stats() {
+  scoreDetails();
   const data = overview(source.json, rows);
   const values = [
     ["游戏内完成度", data.completion],
@@ -2790,7 +2879,8 @@ async function importFile(file) {
     if (revision !== importRevision) return;
     const json = readSave(bytes);
     const inspected = inspect(json);
-    source = { name: file.name, bytes, json };
+    source = { name: file.name, bytes, json, score: completionBreakdown(json) };
+    byId("score").open = false;
     rows = inspected;
     selected.clear();
     history.length = 0;
@@ -2822,8 +2912,9 @@ function editedName() {
 }
 
 function updatePreview() {
-  const { changes, deferred } = prepareEdit(source.json, selected, keep.checked);
+  const { changes, deferred, save } = prepareEdit(source.json, selected, keep.checked);
   byId("export-label").textContent = editedName() + " · " + changes.length + " 项将写入"
+    + " · 完成度 " + source.score.score + "% → 预计 " + completionBreakdown(save).score + "%"
     + (deferred.length ? " · " + deferred.length + " 项留待游戏内处理或补足条件" : "");
   const all = [...changes.map(item => ({ ...item, state: "pending", statusText: "将写入" })),
     ...deferred.map(item => ({ ...item, state: "unknown", statusText: "暂未写入" }))];
@@ -2874,7 +2965,7 @@ byId("review").addEventListener("click", () => {
   updatePreview();
   dialog.showModal();
 });
-keep.addEventListener("change", updatePreview);
+keep.addEventListener("change", () => { updatePreview(); scoreDetails(); });
 byId("download").addEventListener("click", exportEdited);
 render();
 
@@ -2923,6 +3014,10 @@ render();
     </section>
     <section id="workspace" class="workspace" hidden>
       <div id="stats" class="stats" aria-label="存档摘要"></div>
+      <details id="score" class="score" hidden>
+        <summary>完成度明细 <strong id="score-total"></strong></summary>
+        <div id="score-body"></div>
+      </details>
       <section id="collection" class="collection" aria-labelledby="category-title">
         <header class="section-head">
           <div><h1 id="category-title">收集概览</h1><p id="category-note"></p></div>
@@ -2981,7 +3076,7 @@ render();
 
 - hk-save-logger: https://github.com/zohnannor/hk-save-logger
 - Pharloom Calculator: https://github.com/betorzdev/pharloom-calculator
-  [MIT code] js/collectibles.js, js/journal.js, js/savefile.js, js/reelbugs.js, js/crest-slots.js
+  [MIT code] js/collectibles.js, js/journal.js, js/savefile.js, js/reelbugs.js, js/crest-slots.js, js/completion.js
 - 悲恸之海 1.1.33339：水生虫、图鉴和工具内部名对照本机游戏资源，中文检索别名为描述性译名。
   交付与背包状态对照 ReelbugBoardOwner.LoadDepositedUnordered 和上述 savefile.js。
   https://hollowknight.wiki/w/Linecaster

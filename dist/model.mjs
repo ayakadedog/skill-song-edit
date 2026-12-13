@@ -180,6 +180,41 @@ export function canEdit(save) {
   return save.playerData.version === "1.0.30000" || seaVersion(save.playerData);
 }
 
+// 每项计 1%，用独立的计分条件区分收集记录与游戏完成度。
+export function completionBreakdown(save) {
+  if (!canEdit(save)) return null;
+  const p = save.playerData;
+  const groups = [];
+  function group(label, entries, hint = "") {
+    const missing = entries.filter(([, done]) => !done).map(([name]) => name);
+    groups.push({ label, hint, missing, total: entries.length, earned: entries.length - missing.length });
+  }
+  const levels = (name, count, max) => Array.from({ length: max },
+    (_, i) => [name + " " + (i + 1), count >= i + 1]);
+  const arts = new Set(["hasDash", "hasWalljump", "hasHarpoonDash", "hasSuperJump",
+    "hasNeedolin", "hasChargeSlash", "HasBoundCrestUpgrader"]);
+  const flags = list => list.map(([title, flag]) => [title, p[flag] === true]);
+  group("工具", rowsForTools(p).filter(row => !row.operation.seaPoint)
+    .map(row => [row.title, row.state === "owned"]), "同一工具的升级版或不同丝弹版本只计一次");
+  group("丝轴", levels("丝轴", p.silkMax - 9, 9), "每 2 个碎片合成一轴，散件 " + (p.silkSpoolParts ?? 0) + "/2");
+  group("工具升级", [...levels("工具袋", p.ToolPouchUpgrades, 4), ...levels("制作套件", p.ToolKitUpgrades, 4)]);
+  group("技能", flags(abilityCatalog.filter(([, key]) => arts.has(key))), "漂泊者斗篷、二段跳、小兽召唤和深渊挽歌不计分");
+  group("丝技", flags(abilityCatalog.filter(([, , , tool]) => tool)));
+  group("纹章", crests.slice(1).map(([key, title]) => [title, equippedCrest(p, key)?.IsUnlocked]), "猎手纹章和工具槽不计分");
+  group("面具", levels("新增面具", p.maxHealthBase - 5, 5), "每 4 个碎片合成一副，散件 " + (p.heartPieces ?? 0) + "/4");
+  group("骨针强化", levels("强化等级", p.nailUpgrades, 4));
+  group("丝心", levels("丝心", p.silkRegenMax, 3));
+  group("白花", [["白花（White Flower）", collected(p, "White Flower")]]);
+  const base = groups.reduce((sum, g) => sum + g.earned, 0);
+  if (seaVersion(p)) {
+    group("悲恸之海", [...seaTools.map(([key, title]) => [title, ownedTool(p, key)]),
+      [seafarer[1], equippedCrest(p, "Seafarer")?.IsUnlocked],
+      ["远航者纹章 · 进化", p.upgradedSeafarerCrest === true]]);
+  }
+  const sea = seaVersion(p) ? groups.at(-1).earned : null;
+  return { groups, base, sea, score: base + (sea ?? 0), max: sea === null ? 100 : 107 };
+}
+
 function markMap(save) {
   const values = new Map();
   for (const mark of save.sceneData.persistentBools.serializedList) {

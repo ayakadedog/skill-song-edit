@@ -2,7 +2,7 @@
 
 - hk-save-logger: https://github.com/zohnannor/hk-save-logger
 - Pharloom Calculator: https://github.com/betorzdev/pharloom-calculator
-  [MIT code] js/collectibles.js, js/journal.js, js/savefile.js, js/reelbugs.js, js/crest-slots.js
+  [MIT code] js/collectibles.js, js/journal.js, js/savefile.js, js/reelbugs.js, js/crest-slots.js, js/completion.js
 - 悲恸之海 1.1.33339：水生虫、图鉴和工具内部名对照本机游戏资源，中文检索别名为描述性译名。
   交付与背包状态对照 ReelbugBoardOwner.LoadDepositedUnordered 和上述 savefile.js。
   https://hollowknight.wiki/w/Linecaster
