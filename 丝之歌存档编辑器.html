@@ -1250,6 +1250,126 @@ const journalNames = {
 };
 
 
+// 1.1.33339 identifiers checked against the game's collectables and journal records.
+// Chinese names serve as search aliases. English names disambiguate translations.
+const reelbugs = [
+  ["Reelbug Spindle", "Spindlefin", "纺鳍"],
+  ["Reelbug Sea Slug", "Slig", "海蛞蝓"],
+  ["Reelbug Prawn Baby", "Squibble", "幼斯奎布"],
+  ["Reelbug Flit", "Flinnlin", "飞鳍"],
+  ["Reelbug Sea Crab", "Sea Criggle", "海蟹"],
+  ["Reelbug Urchin", "Salt Urchin", "盐海胆"],
+  ["Reelbug Cucumber", "Cuegong", "海参"],
+  ["Reelbug Hermit Basic", "Shell Hermit", "壳寄居虫"],
+  ["Reelbug Hermit Pod", "Pod Hermit", "荚寄居虫"],
+  ["Reelbug Hermit Point", "Cone Hermit", "锥寄居虫"],
+  ["Reelbug Red Crab", "Red Grendis", "红蟹"],
+  ["Reelbug Blue Prawn", "Plasmified Squibble", "生质幼斯奎布"],
+  ["Reelbug Blue Tock", "Watertokk", "水托克"],
+  ["Reelbug Deep Jelly", "Plasmella", "生质水母"],
+  ["Reelbug Seahorse", "Sorsha", "海马"],
+  ["Reelbug Worm", "Lydra", "水螅"],
+  ["Reelbug Kelp Jelly", "Laoma", "海藻水母"],
+  ["Reelbug Jelly", "Sea Gel", "海凝虫"],
+  ["Reelbug Blue Jelly", "Plasmified Gel", "生质海凝虫"],
+  ["Reelbug Deep Worm", "Plasmamor", "深海生质虫"],
+  ["Reelbug Grand Jelly", "Grand Sea Gel", "巨型海凝虫"],
+  ["Reelbug Deep Fly", "Lady's Veil", "女士面纱"],
+  ["Reelbug Moss", "Mosspuggle", "苔虫"],
+  ["Reelbug Dragonfly", "Pendralin", "蜻蜓幼虫"],
+  ["Reelbug Bone Worm Tiny", "Chask", "小骨虫"],
+  ["Reelbug Bone Basic", "Marrowmunda", "髓骨鱼"],
+  ["Reelbug Bone Worm", "Borne", "骨虫"],
+  ["Reelbug Rock", "Chuttle", "石甲虫"],
+  ["Reelbug Rock Glow", "Gem Chuttle", "宝石甲虫"],
+  ["Reelbug Tar Slug", "Lavaslig", "熔岩蛞蝓"],
+  ["Reelbug Bone Urchin", "Skurklin", "骨海胆"],
+  ["Reelbug Sail", "Salornia", "帆鱼"],
+  ["Reelbug Redleaf", "Greyleaf", "灰叶"],
+  ["Reelbug Greyrag", "Raggle", "破布虫"],
+  ["Reelbug Chunky", "Squarb", "方块虫"],
+  ["Reelbug Wispcroak", "Ooglig", "火灵蛙"],
+  ["Reelbug Pondskater", "Pondpollo", "水黾"],
+  ["Reelbug Stick Insect", "Splinterswim", "游枝虫"],
+  ["Reelbug Kite", "Mandara", "风筝鱼"],
+  ["Reelbug Servitor", "Servitor Lis", "侍从虫"],
+  ["Reelbug Gold Spindle", "Gildspindle", "镀金纺鳍"],
+  ["Reelbug Angel", "Engel", "天使鳍"],
+  ["Reelbug Cauldron Bug", "Smelg", "熔炉虫"],
+  ["Reelbug Shardswimmer", "Shardfin", "碎片鳍"],
+  ["Reelbug Coralnut", "Crust Urchin", "硬壳海胆"],
+  ["Reelbug Iceshard", "Okara-kara", "冰晶虫"],
+  ["Reelbug Iceflake", "Mneminite", "忆雪虫"],
+  ["Reelbug Grand Iceflake", "Mnemonodite", "巨型忆雪虫"],
+  ["Reelbug Scuttler", "Scutter", "疾行虫"],
+  ["Reelbug Mucklip", "Mucklip", "泥唇虫"],
+  ["Reelbug Mosquito Larva", "Squittle", "蚊幼虫"],
+  ["Reelbug Swamp Worm", "Morg", "沼泽虫"],
+  ["Reelbug Muckbaby", "Scradlug", "泥幼虫"],
+  ["Reelbug Goldsack", "Golsac", "金囊虫"],
+  ["Reelbug Mosquito Spit Larva", "Spit Squittle", "喷吐蚊幼虫"],
+  ["Reelbug Gourd", "Gorrag", "葫芦虫"],
+  ["Reelbug Redwing", "Whitewing", "白翼虫"],
+  ["Reelbug White Flit", "Fleur", "花鳍"],
+  ["Reelbug Long Kite", "Floonid", "长风筝鱼"],
+  ["Reelbug Cloverleaf", "Greenleaf", "绿叶"],
+];
+
+const seaJournal = [
+  ["Prawn", "Squib", 12, 0, 0, null, 200, "斯奎布"],
+  ["Squid", "Kuttler", 10, 0, 0, null, 201, "墨鱼"],
+  ["Saltspore", "Saltspore", 30, 0, 0, null, 202, "盐孢子"],
+  ["Gull Small", "Groll", 25, 0, 0, null, 203, "海鸥"],
+  ["Gull Mid", "Heavy Groll", 10, 0, 0, null, 204, "重型海鸥"],
+  ["Gull Boss", "Abersham the Insatiable", 1, 0, 0, null, 205, "贪食海鸥"],
+  ["Clam Air", "Gust Clam", 8, 0, 0, null, 206, "喷气蛤"],
+  ["Clam Goomba", "Clambeast", 8, 0, 0, null, 207, "蛤兽"],
+  ["Flying Reelbug", "Flinnskipper", 40, 0, 0, null, 208, "跳跃鳍虫"],
+  ["Catcher", "Hook Hermit", 12, 0, 0, null, 209, "钩爪寄居虫"],
+  ["Catcher Long", "Harpoon Hermit", 10, 0, 0, null, 210, "鱼叉寄居虫"],
+  ["Catcher Fly", "Winged Hermit", 8, 0, 0, null, 211, "飞翼寄居虫"],
+  ["Pirate Hookshot", "Scourer Hookswain", 32, 0, 0, null, 212, "海盗钩手"],
+  ["Pirate Hookfly", "Scourer Rigfly", 15, 0, 0, null, 213, "海盗钩蝇"],
+  ["Pirate Fly", "Scourer Cannoneer", 32, 0, 0, null, 214, "海盗炮手"],
+  ["Pirate Cannonball", "Scourer Breacher", 12, 0, 0, null, 215, "海盗破阵兵"],
+  ["Pirate Crab", "Scourer Pinchclaw", 12, 0, 0, null, 216, "海盗钳爪"],
+  ["Pirate Huge", "Scourer Bosun", 2, 0, 0, null, 217, "海盗水手长"],
+  ["Pirate Boss", "Captain Blueblood", 1, 0, 0, null, 218, "蓝血船长"],
+  ["Prawn Kelp", "Greensquib", 10, 0, 0, null, 219, "绿斯奎布"],
+  ["Jelly Tiny", "Laola", 40, 0, 0, null, 220, "小水母"],
+  ["Jelly Giant", "Laomuu", 4, 0, 0, null, 221, "巨型水母"],
+  ["Pirate Boss Kelp", "Dreadclaw", 1, 0, 0, null, 222, "恐爪"],
+  ["Woodtock Small", "Creeping Tokk", 8, 0, 0, null, 226, "爬行托克"],
+  ["Woodtock Large", "Stalking Tokk", 6, 0, 0, null, 227, "追猎托克"],
+  ["Squid Blueblood", "Plasmified Kuttler", 8, 0, 0, null, 228, "生质墨鱼"],
+  ["Blueblood Whale", "Plasmalax", 1, 0, 0, null, 230, "生质巨鲸"],
+  ["Blueblood Angel", "Plasmidia", 1, 0, 0, null, 231, "生质迪娅"],
+];
+
+const seaTools = [
+  ["Treasure Tracker", "寻宝仪"],
+  ["Dustpilo", "盐爆弹"],
+  ["Salt Satchel", "盐袋"],
+  ["Linecaster", "投线器"],
+  ["Deep Pearl", "深海珍珠"],
+];
+
+const seaMaps = [
+  ["HasBayTownMap", "纺络湾", "悲恸之海"],
+  ["HasBaySeaMap", "海域", "悲恸之海"],
+  ["HasBayFortMap", "海湾堡垒", "悲恸之海"],
+  ["HasBlueIslandMap", "加莫加", "悲恸之海"],
+  ["HasBayGalleonMap", "海盗巨舰", "悲恸之海"],
+  ["HasBayKelpForestMap", "海藻森林", "悲恸之海"],
+];
+
+const seaLockets = [
+  ["memory-locket", 2, ["flag", "PurchasedBayMemoryLocket"], "海湾商店"],
+  ["memory-locket", 2, ["bool", "Bay_Fort_Sub", "BayFortMemoryLocket"], "堡垒潜艇码头"],
+  ["memory-locket", 2, ["quest", "Bay Linecaster"], "庄园 · 交付 12 种水生虫"],
+];
+
+
 const header = Uint8Array.of(0, 1, 0, 0, 0, 255, 255, 255, 255, 1, 0, 0, 0, 0, 0, 0, 0, 6, 1, 0, 0, 0);
 const encoder = new TextEncoder();
 const utf8 = new TextDecoder("utf-8", { fatal: true });
@@ -1417,6 +1537,9 @@ function writeSave(json) {
 
 const categories = [
   ["overview", "收集概览"],
+  ["sea", "悲恸之海"],
+  ["reelbugs", "水生虫"],
+  ["voyage", "航海与任务"],
   ["abilities", "技能"],
   ["silk-skills", "丝技"],
   ["tools", "可装备工具"],
@@ -1487,6 +1610,9 @@ const hunterStages = [
   ["Hunter_v2", "猎手纹章 · 进化"],
   ["Hunter_v3", "猎手纹章 · 完全进化"],
 ];
+const seafarer = ["Seafarer", "远航者纹章", [1, 1, 0, 0, 0, 1, 1]];
+const seaStages = [["Seafarer", "远航者纹章 · 基础"], ["Seafarer_v2", "远航者纹章 · 进化"]];
+const seaVersion = p => p.version === "1.1.33339";
 
 const labels = {
   "mask-shard": "面具碎片", "spool-fragment": "丝轴碎片", "memory-locket": "忆境纪念盒",
@@ -1584,7 +1710,7 @@ const hasMemento = (p, id) => collected(p, id) || deposited(p, id);
 const act = p => p.act3_wokeUp || p.act3_enclaveWakeSceneCompleted ? 3 : p.act2Started ? 2 : 1;
 
 function canEdit(save) {
-  return save.playerData.version === "1.0.30000";
+  return save.playerData.version === "1.0.30000" || seaVersion(save.playerData);
 }
 
 function markMap(save) {
@@ -1643,7 +1769,8 @@ function itemCondition(group, condition) {
 
 function rowsForPieces(p, marks) {
   const totals = {};
-  return pieces.map(([kind, chapter, condition, area]) => {
+  const entries = seaVersion(p) ? pieces.concat(seaLockets) : pieces;
+  return entries.map(([kind, chapter, condition, area]) => {
     const number = totals[kind] = (totals[kind] ?? 0) + 1;
     const source = conditionKey(condition);
     const title = kind === "needle" ? ["锋利之针", "闪耀之针", "巢钢之针", "苍白钢针"][number - 1]
@@ -1651,16 +1778,21 @@ function rowsForPieces(p, marks) {
     const group = ["tool-pouch", "crafting-kit", "silk-heart", "craftmetal", "pale-oil"].includes(kind)
       ? "upgrades" : kind;
     const owned = hasCondition(p, marks, condition);
-    const detail = [areas[area], itemCondition(kind, condition), "第 " + chapter + " 幕"].filter(Boolean).join(" · ");
+    const location = areas[area] ?? (seaLockets.some(item => item[2] === condition) ? "悲恸之海 · " + area : area);
+    const detail = [location, itemCondition(kind, condition), "第 " + chapter + " 幕"].filter(Boolean).join(" · ");
     const reward = condition[0] === "quest"
       || condition[0] === "any" && condition[1][0] === "quest" && act(p) < 3;
+    if (condition[1] === "Bay Linecaster") {
+      return addRow("piece:bay-fishing", group, title, detail, owned ? "owned" : "missing", null,
+        owned ? "已领取" : "庄园领取");
+    }
     return addRow("piece:" + kind + ":" + number, group, title, detail, owned ? "owned" : "missing",
       { type: "piece", kind, condition, fleaReward: fleaRewardKeys.get(source), reward });
   });
 }
 
 function rowsForTools(p) {
-  return countedTools.map(ids => {
+  const rows = countedTools.map(ids => {
     const preferred = ids.includes("shell-satchel") && steelSoul(p) ? "shell-satchel" : ids[0];
     if (preferred === "silkshot") {
       const current = silkshotVersions.filter(version => ownedTool(p, version.key));
@@ -1680,6 +1812,13 @@ function rowsForTools(p) {
     return addRow("tool:" + preferred, "tools", actual ? toolLookup.get(actual)[1] : title, detail, owned ? "owned" : "missing",
       { type: "tool", key: keys[0], fleaReward: fleaRewardKeys.get(keys[0]) });
   });
+  if (seaVersion(p)) {
+    for (const [key, title] of seaTools) {
+      rows.push(addRow("tool:" + key, "tools", title, "悲恸之海 · " + key,
+        ownedTool(p, key) ? "owned" : "missing", { type: "tool", key, seaPoint: true }));
+    }
+  }
+  return rows;
 }
 
 function rowsForMementos(p) {
@@ -1690,6 +1829,11 @@ function rowsForMementos(p) {
       { type: "memento", key, flag, reward: key === "Hunter Memento" },
       displayed ? "已陈列" : done ? "已获得" : undefined);
   });
+  if (seaVersion(p)) {
+    const key = "Reelbug Memento";
+    rows.push(addRow("memento:" + key, "mementos", "钓鱼忆痕", "悲恸之海 · 庄园交付 60 种水生虫后领取",
+      hasMemento(p, key) ? "owned" : "missing", null, deposited(p, key) ? "已陈列" : hasMemento(p, key) ? "已获得" : "待领取"));
+  }
   const held = hearts.filter(([key]) => collected(p, key) || deposited(p, key));
   const branchKnown = questDone(p, "Black Thread Pt5 Heart") || p.CompletedRedMemory;
   const missing = hearts.filter(([, , flag]) => p[flag] === false);
@@ -1705,20 +1849,30 @@ function rowsForMementos(p) {
   return rows;
 }
 
+// The new records are interleaved with the original journal starting at entry 200.
+const expandedJournal = [...journal];
+for (const entry of seaJournal) expandedJournal.splice(entry[6] - 1, 0, entry);
+
+function journalFor(p) {
+  return seaVersion(p) ? expandedJournal : journal;
+}
+
 function rowsForJournal(p) {
   const current = new Map((p.EnemyJournalKillData.list ?? []).map(entry => [entry.Name, entry.Record]));
-  return journal.filter(entry => !entry[3] || steelSoul(p)).map(entry => {
-    const [key, title, , , optional, , number] = entry;
+  return journalFor(p).map((entry, i) => {
+    if (entry[3] && !steelSoul(p)) return null;
+    const [key, title, , , optional, , , alias] = entry;
+    const number = i + 1;
     const target = expectedKills(p, entry);
     const record = current.get(key);
     const kills = record?.Kills ?? 0;
     const done = Boolean(record) && (target === null || kills >= target);
     const detail = ["第 " + number + " 条", target === null ? "调查记录" : kills + " / " + target + " 次击败",
       optional ? "可选条目" : "奖励必需"].join(" · ");
-    const label = journalNames[key] ?? ({ "Hunter Queen": "斯卡尔歌后卡梅莉塔", "Roachkeeper Chef": "失格大厨卢戈利" })[key] ?? title;
-    return addRow("journal:" + key, "journal", label, detail + " · " + title, done ? "owned" : "missing",
+    const label = alias ?? journalNames[key] ?? ({ "Hunter Queen": "斯卡尔歌后卡梅莉塔", "Roachkeeper Chef": "失格大厨卢戈利" })[key] ?? title;
+    return addRow("journal:" + key, "journal", label, (alias ? "悲恸之海 · " : "") + detail + " · " + title, done ? "owned" : "missing",
       { type: "journal", key, target, optional }, !record ? "缺条目" : done ? undefined : "缺笔记");
-  });
+  }).filter(Boolean);
 }
 
 function rowsForCrests(p) {
@@ -1726,7 +1880,8 @@ function rowsForCrests(p) {
   const hunterKeys = hunterStages.map(([key]) => key);
   const displayedHunter = hunterKeys.includes(current) ? current
     : hunterKeys.findLast(key => equippedCrest(p, key)?.IsUnlocked) ?? "Hunter";
-  const options = hunterStages.concat(crests.slice(1)).map(([key, label]) => ({
+  const choices = hunterStages.concat(crests.slice(1), seaVersion(p) ? seaStages : []);
+  const options = choices.map(([key, label]) => ({
     key, label, unlocked: key === "Hunter" || Boolean(equippedCrest(p, key)?.IsUnlocked),
   }));
   const currentOption = options.find(option => option.key === current);
@@ -1734,15 +1889,24 @@ function rowsForCrests(p) {
   const equip = addRow("crest:equipped", "crests", "当前装备",
     currentLabel + (currentOption ? "" : " · 此状态下保留剧情装备"),
     currentOption ? "owned" : "unknown", { type: "equip-crest", current, options: currentOption ? options : [] });
-  const rows = crests.flatMap(([key, title, baseSlots]) => {
-    const displayed = key === "Hunter" ? displayedHunter : key;
+  const catalog = seaVersion(p) ? [...crests, seafarer] : crests;
+  const rows = catalog.flatMap(([key, title, baseSlots]) => {
+    const sailor = key === "Seafarer";
+    const evolved = sailor && p.upgradedSeafarerCrest && equippedCrest(p, "Seafarer_v2")?.IsUnlocked;
+    const displayed = key === "Hunter" ? displayedHunter
+      : evolved && current !== "Seafarer" ? "Seafarer_v2" : key;
     const crest = equippedCrest(p, displayed);
     const owned = Boolean(crest?.IsUnlocked) || key === "Hunter";
     const detail = key === "Hunter"
       ? "阶段 · " + hunterStages.find(([id]) => id === displayed)[1].split(" · ")[1]
       : "纹章 · " + key;
     const rows = [addRow("crest:" + key, "crests", title, detail, owned ? "owned" : "missing",
-      { type: "crest", key, baseSlots }, current === displayed ? "装备中" : undefined)];
+      { type: "crest", key, baseSlots, seaPoint: sailor }, current === displayed && (!sailor || current === key) ? "装备中" : undefined)];
+    if (sailor) {
+      rows.push(addRow("crest:Seafarer_v2", "crests", "远航者纹章 · 进化", "悲恸之海 · 同时解锁基础形态",
+        evolved ? "owned" : "missing", { type: "sea-upgrade", seaPoint: true },
+        current === "Seafarer_v2" ? "装备中" : undefined));
+    }
     if (!owned || !crest?.Slots?.length) return rows;
     for (const [i, slot] of crest.Slots.entries()) {
       if (baseSlots[i] !== 0) continue;
@@ -1769,7 +1933,8 @@ function rowsForInventory(p) {
 }
 
 function rowsForMaps(p) {
-  const collected = areaMaps.map(([key, title, source]) => addRow(
+  const maps = seaVersion(p) ? areaMaps.concat(seaMaps) : areaMaps;
+  const collected = maps.map(([key, title, source]) => addRow(
     "map:" + key, "maps", title + "地图", source, p[key] === true ? "owned" : "missing",
     { type: "area-map", key }));
   const hasQuill = p.hasQuill === true && [1, 2, 3].includes(p.QuillState);
@@ -1841,6 +2006,43 @@ function rowsForLifts(p, marks) {
   return rows;
 }
 
+function rowsForSea(p) {
+  const given = new Set((p.ReelbugsDeposited?.savedData ?? [])
+    .filter(entry => entry.Data?.IsDeposited).map(entry => entry.Name));
+  const rows = reelbugs.map(([key, en, alias], index) => {
+    const handedIn = given.has(key);
+    const held = amount(p, key);
+    const owned = handedIn || held > 0;
+    const detail = "第 " + (index + 1) + " 种 · " + key;
+    return addRow("fish:" + key, "reelbugs", alias + " · " + en, detail, owned ? "owned" : "missing",
+      { type: "reelbug", key, handedIn }, handedIn ? "已交付" : held > 0 ? "背包 " + held : "未收集");
+  });
+  const milestones = [
+    ["UnlockedBaySubmersible", "潜水艇", "海上交通"],
+    ["BaySubmersibleDidFirstTravel", "首次潜航", "海上交通"],
+    ["SubmersibleInstalledShells", "潜艇贝壳", "海上交通"],
+    ["defeatedBayTownAssault", "海湾袭击", "战斗"],
+    ["defeatedBayGull", "巨型海鸥", "战斗"],
+    ["defeatedKelpPirateCrew", "海藻森林海盗团", "战斗"],
+    ["defeatedBlueAngel", "生质迪娅", "隐藏战斗 · 溺亡海渊"],
+    ["hasLavaLure", "熔岩鱼饵", "交付 22 种水生虫"],
+    ["BayMansionAttendantGaveKey", "庄园卧室钥匙", "交付 36 种水生虫"],
+    ["HasLocketLure", "生命血鱼饵", "庄园卧室"],
+    ["BayMansionAttendantGaveMemento", "钓鱼忆痕奖励", "交付 60 种水生虫"],
+  ];
+  for (const [key, title, detail] of milestones) {
+    rows.push(addRow("sea:" + key, "voyage", title, detail, p[key] ? "owned" : "missing",
+      null, p[key] ? "已完成" : "未完成"));
+  }
+  for (const { Name, Data } of p.QuestCompletionData?.savedData ?? []) {
+    if (!/\bBay\b|^Giant Gull Hunt|^Retrieve Fishing Hooks$|^Obtain Lightning Shield$/.test(Name)) continue;
+    rows.push(addRow("sea-quest:" + Name, "voyage", Name === "Bay Linecaster" ? "投线器 · 钓鱼委托" : Name,
+      "任务阶段 · " + Name, Data.IsCompleted ? "owned" : "missing", null,
+      Data.IsCompleted ? "已完成" : Data.IsAccepted ? "进行中" : "未接受"));
+  }
+  return rows;
+}
+
 function inspect(save) {
   const p = save.playerData;
   const marks = markMap(save);
@@ -1858,6 +2060,7 @@ function inspect(save) {
     ...rowsForBellways(p),
     ...rowsForVentrica(p),
     ...rowsForLifts(p, marks),
+    ...(seaVersion(p) ? rowsForSea(p) : []),
     ...rowsForInventory(p),
   ];
 }
@@ -1985,14 +2188,26 @@ function grantCrest(p, operation) {
     { IsUnlocked: true, DisplayNewIndicator: true });
 }
 
+function unlockSeafarer(p, evolved) {
+  const [key, , baseSlots] = seafarer;
+  if (!equippedCrest(p, key)?.IsUnlocked) grantCrest(p, { key, baseSlots });
+  if (!evolved) return;
+  const slots = equippedCrest(p, "Seafarer_v2")?.Slots ?? equippedCrest(p, key).Slots;
+  updateNamed(p, "ToolEquips", "Seafarer_v2", { DisplayNewIndicator: true },
+    { IsUnlocked: true, Slots: structuredClone(slots) });
+  p.upgradedSeafarerCrest = true;
+}
+
 function equipCrest(p, target) {
   const current = p.CurrentCrestID || "Hunter";
   const hunterLevel = hunterStages.findIndex(([key]) => key === target);
-  const baseCrest = hunterLevel >= 0 ? crests[0] : crests.find(([key]) => key === target);
-  const baseSlots = baseCrest[2];
-  if (hunterLevel < 0) {
+  if (seaStages.some(([key]) => key === target)) {
+    unlockSeafarer(p, target === "Seafarer_v2");
+  } else if (hunterLevel < 0) {
+    const [, , baseSlots] = crests.find(([key]) => key === target);
     if (!equippedCrest(p, target)?.IsUnlocked) grantCrest(p, { key: target, baseSlots });
   } else {
+    const baseSlots = crests[0][2];
     for (let i = 0; i <= hunterLevel; i++) {
       const key = hunterStages[i][0];
       const crest = equippedCrest(p, key);
@@ -2098,6 +2313,14 @@ function prepareEdit(original, selected, keepRewards = true) {
         break;
       }
       case "crest": grantCrest(p, op); changed(row.title); break;
+      case "sea-upgrade":
+        unlockSeafarer(p, true);
+        changed(row.title, "已解锁远航者的两个阶段");
+        break;
+      case "reelbug":
+        updateNamed(p, "Collectables", op.key, { AmountWhileHidden: 0, IsSeenMask: 0 }, { Amount: 1 });
+        changed(row.title, "已放入背包 1 只 · 请在庄园交付");
+        break;
       case "equip-crest": {
         const target = op.options.find(option => option.key === selected.get(row.id));
         equipCrest(p, target.key);
@@ -2132,6 +2355,12 @@ function prepareEdit(original, selected, keepRewards = true) {
           continue;
         }
         grantSlot(p, slot);
+        if (seaStages.some(([key]) => key === op.key)) {
+          for (const [key] of seaStages) {
+            const paired = equippedCrest(p, key)?.Slots?.[op.index];
+            if (paired) paired.IsUnlocked = true;
+          }
+        }
         changed(row.title, "消耗 1 个忆境纪念盒");
         break;
       }
@@ -2157,7 +2386,7 @@ function prepareEdit(original, selected, keepRewards = true) {
 
   const hunterSelected = rewardHunter?.state === "missing" && selected.has(rewardHunter.id);
   if (didJournal || hunterSelected) {
-    const relevant = journal.filter(entry => !entry[3] || steelSoul(p));
+    const relevant = journalFor(p).filter(entry => !entry[3] || steelSoul(p));
     const known = relevant.filter(entry => journalRecords.has(entry[0])).length;
     const complete = relevant.filter(entry => !entry[4]).every(entry => {
       const record = journalRecords.get(entry[0]);
@@ -2220,6 +2449,7 @@ const history = [];
 const defaultStatuses = { owned: "已收集", missing: "未收集", unknown: "待确认", pending: "已加入改动" };
 const menuGroupStarts = new Map([
   ["overview", ""],
+  ["sea", "DLC"],
   ["abilities", "技能与装备"],
   ["mask-shard", "收集与强化"],
   ["mementos", "收藏与记录"],
@@ -2242,9 +2472,18 @@ function element(tag, text, className) {
   return node;
 }
 
+function visibleCategories() {
+  return categories.filter(([id]) => !["sea", "reelbugs", "voyage"].includes(id)
+    || source?.json.playerData.version === "1.1.33339");
+}
+
+function inCategory(row, id) {
+  return id === "sea" ? row.operation?.seaPoint : row.category === id;
+}
+
 function categoryCount(id) {
   const counts = ({ maps: "area-map", crests: "crest" })[id];
-  const items = rows.filter(row => row.category === id && (!counts || row.operation.type === counts));
+  const items = rows.filter(row => inCategory(row, id) && (!counts || row.operation?.type === counts));
   return [items.filter(row => row.state === "owned").length, items.length];
 }
 
@@ -2255,7 +2494,7 @@ function navigation() {
   const fragment = document.createDocumentFragment();
   let group;
   let focusedButton;
-  for (const [id, label] of categories) {
+  for (const [id, label] of visibleCategories()) {
     if (menuGroupStarts.has(id)) {
       group = element("div", "", "nav-group");
       const heading = menuGroupStarts.get(id);
@@ -2353,8 +2592,8 @@ function rowNode(row, preview = false) {
     }
   } else if (editable(row)) {
     button.dataset.item = row.id;
-    button.textContent = pending ? "移除" : row.operation.type === "station" ? "开通"
-      : row.operation.type === "lift" ? "解锁" : "补齐";
+    const action = { station: "开通", lift: "解锁", reelbug: "放入背包" }[row.operation.type];
+    button.textContent = pending ? "移除" : action ?? "补齐";
     button.setAttribute("aria-label", button.textContent + " " + row.title);
     button.addEventListener("click", () => queue([row.id], !pending));
   } else {
@@ -2364,11 +2603,11 @@ function rowNode(row, preview = false) {
 }
 
 function overviewItems() {
-  return categories.slice(1).map(([id, label]) => {
+  return visibleCategories().slice(1).map(([id, label]) => {
     const [done, total] = categoryCount(id);
     const tr = byId("row").content.firstElementChild.cloneNode(true);
     tr.querySelector("strong").textContent = label;
-    const pending = rows.filter(row => row.category === id && selected.has(row.id)).length;
+    const pending = rows.filter(row => inCategory(row, id) && selected.has(row.id)).length;
     tr.querySelector("p").textContent = pending ? pending + " 项待导出" : "";
     const status = tr.querySelector(".status");
     if (id !== "inventory") {
@@ -2396,7 +2635,7 @@ function updateList() {
   const areaButton = byId("area-maps");
   const items = byId("items");
   const focusedItem = document.activeElement?.dataset.item;
-  const allCategory = rows.filter(row => row.category === category && row.operation?.type !== "equip-crest");
+  const allCategory = rows.filter(row => inCategory(row, category) && row.operation?.type !== "equip-crest");
   byId("category-title").textContent = categories.find(([id]) => id === category)[1];
   byId("category-note").textContent = sectionDetails(category);
   document.querySelector(".filters").hidden = category === "overview";
@@ -2409,9 +2648,11 @@ function updateList() {
   areaButton.hidden = category !== "maps" || !canEdit(source.json);
   areaButton.disabled = missingMaps.length === 0;
   areaButton.onclick = () => queue(missingMaps.map(row => row.id), true);
-  batch.hidden = category === "overview" || category === "inventory" || !canEdit(source.json);
+  batch.hidden = ["overview", "inventory", "voyage"].includes(category) || !canEdit(source.json);
   batch.disabled = !available.length;
   batch.textContent = ({
+    sea: "补齐 DLC 完成度项目",
+    reelbugs: "一键补齐水生虫",
     mementos: "一键收集忆痕",
     journal: "一键补全图鉴",
     maps: "一键补全地图",
@@ -2466,6 +2707,16 @@ function sectionDetails(id) {
   if (id === "inventory") return "查看背包持有量和已经接受的任务。";
   const [done, total] = categoryCount(id);
   const count = done + " / " + total + " 已记录";
+  if (id === "sea") return done + " / 7 项 · 五件工具和远航者两个阶段，完成度由游戏读档后计算";
+  if (id === "reelbugs") {
+    const delivered = rows.filter(row => row.operation?.handedIn).length;
+    return "已交付 " + delivered + " 种 · 背包待交 " + (done - delivered) + " 种 · 缺 " + (total - done)
+      + " 种。补齐后请到庄园交付，每种只补 1 只。";
+  }
+  if (id === "voyage") {
+    const locations = source.json.playerData.DiscoveredLocations?.savedData ?? [];
+    return "已发现 " + locations.filter(item => item.Data?.HasAppeared).length + " 个海上地点 · 航海、战斗和任务阶段仅供查看";
+  }
   if (id === "crests") return done + " / " + total + " 种纹章已解锁";
   if (id === "maps") return done + " / " + total + " 张区域地图 · 一键补全同时开启全房间显示";
   if (id === "bellways") {
@@ -2545,7 +2796,7 @@ async function importFile(file) {
     history.length = 0;
     keep.checked = true;
     selectCategory("overview");
-    message(canEdit(json) ? "" : "这一版本以查看模式打开。当前已适配的编辑版本为 1.0.30000。");
+    message(canEdit(json) ? "" : "这一版本以查看模式打开。可编辑版本为 1.0.30000 和 1.1.33339。");
   } catch (error) {
     if (revision === importRevision) message("读取失败。 " + (error instanceof SyntaxError
       ? "解密后的内容不是合法 JSON。" : error.message), true);
@@ -2665,7 +2916,7 @@ render();
           <span>支持 PC 槽位文件，例如 <code>user1.dat</code></span>
         </button>
         <dl class="import-details">
-          <div><dt>编辑版本</dt><dd><code>1.0.30000</code></dd></div>
+          <div><dt>编辑版本</dt><dd><code>1.0.30000 / 1.1.33339</code></dd></div>
           <div><dt>原档备份</dt><dd>导入后可下载</dd></div>
         </dl>
       </div>
@@ -2730,7 +2981,11 @@ render();
 
 - hk-save-logger: https://github.com/zohnannor/hk-save-logger
 - Pharloom Calculator: https://github.com/betorzdev/pharloom-calculator
-  [MIT code] js/collectibles.js, js/journal.js, js/savefile.js
+  [MIT code] js/collectibles.js, js/journal.js, js/savefile.js, js/reelbugs.js, js/crest-slots.js
+- 悲恸之海 1.1.33339：水生虫、图鉴和工具内部名对照本机游戏资源，中文检索别名为描述性译名。
+  交付与背包状态对照 ReelbugBoardOwner.LoadDepositedUnordered 和上述 savefile.js。
+  https://hollowknight.wiki/w/Linecaster
+  https://hollowknight.wiki/w/Completion_(Silksong)
 - Silksong Tracker: https://github.com/th3r3dfox/silksong-tracker
 - 中文图鉴名称索引: https://github.com/Lu-Jiejie/hk-silksong-savegame-analyzer-zh
 - 游戏存档写入方式对照: https://github.com/homothetyhk/ItemChanger.Silksong

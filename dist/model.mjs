@@ -1,8 +1,12 @@
 import { areas, countedTools, journal, pieces, tools } from "./catalog.mjs";
 import { journalNames } from "./journal-zh.mjs";
+import { reelbugs, seaJournal, seaTools, seaMaps, seaLockets } from "./sea.mjs";
 
 export const categories = [
   ["overview", "收集概览"],
+  ["sea", "悲恸之海"],
+  ["reelbugs", "水生虫"],
+  ["voyage", "航海与任务"],
   ["abilities", "技能"],
   ["silk-skills", "丝技"],
   ["tools", "可装备工具"],
@@ -73,6 +77,9 @@ const hunterStages = [
   ["Hunter_v2", "猎手纹章 · 进化"],
   ["Hunter_v3", "猎手纹章 · 完全进化"],
 ];
+const seafarer = ["Seafarer", "远航者纹章", [1, 1, 0, 0, 0, 1, 1]];
+const seaStages = [["Seafarer", "远航者纹章 · 基础"], ["Seafarer_v2", "远航者纹章 · 进化"]];
+const seaVersion = p => p.version === "1.1.33339";
 
 const labels = {
   "mask-shard": "面具碎片", "spool-fragment": "丝轴碎片", "memory-locket": "忆境纪念盒",
@@ -170,7 +177,7 @@ const hasMemento = (p, id) => collected(p, id) || deposited(p, id);
 const act = p => p.act3_wokeUp || p.act3_enclaveWakeSceneCompleted ? 3 : p.act2Started ? 2 : 1;
 
 export function canEdit(save) {
-  return save.playerData.version === "1.0.30000";
+  return save.playerData.version === "1.0.30000" || seaVersion(save.playerData);
 }
 
 function markMap(save) {
@@ -229,7 +236,8 @@ function itemCondition(group, condition) {
 
 function rowsForPieces(p, marks) {
   const totals = {};
-  return pieces.map(([kind, chapter, condition, area]) => {
+  const entries = seaVersion(p) ? pieces.concat(seaLockets) : pieces;
+  return entries.map(([kind, chapter, condition, area]) => {
     const number = totals[kind] = (totals[kind] ?? 0) + 1;
     const source = conditionKey(condition);
     const title = kind === "needle" ? ["锋利之针", "闪耀之针", "巢钢之针", "苍白钢针"][number - 1]
@@ -237,16 +245,21 @@ function rowsForPieces(p, marks) {
     const group = ["tool-pouch", "crafting-kit", "silk-heart", "craftmetal", "pale-oil"].includes(kind)
       ? "upgrades" : kind;
     const owned = hasCondition(p, marks, condition);
-    const detail = [areas[area], itemCondition(kind, condition), "第 " + chapter + " 幕"].filter(Boolean).join(" · ");
+    const location = areas[area] ?? (seaLockets.some(item => item[2] === condition) ? "悲恸之海 · " + area : area);
+    const detail = [location, itemCondition(kind, condition), "第 " + chapter + " 幕"].filter(Boolean).join(" · ");
     const reward = condition[0] === "quest"
       || condition[0] === "any" && condition[1][0] === "quest" && act(p) < 3;
+    if (condition[1] === "Bay Linecaster") {
+      return addRow("piece:bay-fishing", group, title, detail, owned ? "owned" : "missing", null,
+        owned ? "已领取" : "庄园领取");
+    }
     return addRow("piece:" + kind + ":" + number, group, title, detail, owned ? "owned" : "missing",
       { type: "piece", kind, condition, fleaReward: fleaRewardKeys.get(source), reward });
   });
 }
 
 function rowsForTools(p) {
-  return countedTools.map(ids => {
+  const rows = countedTools.map(ids => {
     const preferred = ids.includes("shell-satchel") && steelSoul(p) ? "shell-satchel" : ids[0];
     if (preferred === "silkshot") {
       const current = silkshotVersions.filter(version => ownedTool(p, version.key));
@@ -266,6 +279,13 @@ function rowsForTools(p) {
     return addRow("tool:" + preferred, "tools", actual ? toolLookup.get(actual)[1] : title, detail, owned ? "owned" : "missing",
       { type: "tool", key: keys[0], fleaReward: fleaRewardKeys.get(keys[0]) });
   });
+  if (seaVersion(p)) {
+    for (const [key, title] of seaTools) {
+      rows.push(addRow("tool:" + key, "tools", title, "悲恸之海 · " + key,
+        ownedTool(p, key) ? "owned" : "missing", { type: "tool", key, seaPoint: true }));
+    }
+  }
+  return rows;
 }
 
 function rowsForMementos(p) {
@@ -276,6 +296,11 @@ function rowsForMementos(p) {
       { type: "memento", key, flag, reward: key === "Hunter Memento" },
       displayed ? "已陈列" : done ? "已获得" : undefined);
   });
+  if (seaVersion(p)) {
+    const key = "Reelbug Memento";
+    rows.push(addRow("memento:" + key, "mementos", "钓鱼忆痕", "悲恸之海 · 庄园交付 60 种水生虫后领取",
+      hasMemento(p, key) ? "owned" : "missing", null, deposited(p, key) ? "已陈列" : hasMemento(p, key) ? "已获得" : "待领取"));
+  }
   const held = hearts.filter(([key]) => collected(p, key) || deposited(p, key));
   const branchKnown = questDone(p, "Black Thread Pt5 Heart") || p.CompletedRedMemory;
   const missing = hearts.filter(([, , flag]) => p[flag] === false);
@@ -291,20 +316,30 @@ function rowsForMementos(p) {
   return rows;
 }
 
+// The new records are interleaved with the original journal starting at entry 200.
+const expandedJournal = [...journal];
+for (const entry of seaJournal) expandedJournal.splice(entry[6] - 1, 0, entry);
+
+function journalFor(p) {
+  return seaVersion(p) ? expandedJournal : journal;
+}
+
 function rowsForJournal(p) {
   const current = new Map((p.EnemyJournalKillData.list ?? []).map(entry => [entry.Name, entry.Record]));
-  return journal.filter(entry => !entry[3] || steelSoul(p)).map(entry => {
-    const [key, title, , , optional, , number] = entry;
+  return journalFor(p).map((entry, i) => {
+    if (entry[3] && !steelSoul(p)) return null;
+    const [key, title, , , optional, , , alias] = entry;
+    const number = i + 1;
     const target = expectedKills(p, entry);
     const record = current.get(key);
     const kills = record?.Kills ?? 0;
     const done = Boolean(record) && (target === null || kills >= target);
     const detail = ["第 " + number + " 条", target === null ? "调查记录" : kills + " / " + target + " 次击败",
       optional ? "可选条目" : "奖励必需"].join(" · ");
-    const label = journalNames[key] ?? ({ "Hunter Queen": "斯卡尔歌后卡梅莉塔", "Roachkeeper Chef": "失格大厨卢戈利" })[key] ?? title;
-    return addRow("journal:" + key, "journal", label, detail + " · " + title, done ? "owned" : "missing",
+    const label = alias ?? journalNames[key] ?? ({ "Hunter Queen": "斯卡尔歌后卡梅莉塔", "Roachkeeper Chef": "失格大厨卢戈利" })[key] ?? title;
+    return addRow("journal:" + key, "journal", label, (alias ? "悲恸之海 · " : "") + detail + " · " + title, done ? "owned" : "missing",
       { type: "journal", key, target, optional }, !record ? "缺条目" : done ? undefined : "缺笔记");
-  });
+  }).filter(Boolean);
 }
 
 function rowsForCrests(p) {
@@ -312,7 +347,8 @@ function rowsForCrests(p) {
   const hunterKeys = hunterStages.map(([key]) => key);
   const displayedHunter = hunterKeys.includes(current) ? current
     : hunterKeys.findLast(key => equippedCrest(p, key)?.IsUnlocked) ?? "Hunter";
-  const options = hunterStages.concat(crests.slice(1)).map(([key, label]) => ({
+  const choices = hunterStages.concat(crests.slice(1), seaVersion(p) ? seaStages : []);
+  const options = choices.map(([key, label]) => ({
     key, label, unlocked: key === "Hunter" || Boolean(equippedCrest(p, key)?.IsUnlocked),
   }));
   const currentOption = options.find(option => option.key === current);
@@ -320,15 +356,24 @@ function rowsForCrests(p) {
   const equip = addRow("crest:equipped", "crests", "当前装备",
     currentLabel + (currentOption ? "" : " · 此状态下保留剧情装备"),
     currentOption ? "owned" : "unknown", { type: "equip-crest", current, options: currentOption ? options : [] });
-  const rows = crests.flatMap(([key, title, baseSlots]) => {
-    const displayed = key === "Hunter" ? displayedHunter : key;
+  const catalog = seaVersion(p) ? [...crests, seafarer] : crests;
+  const rows = catalog.flatMap(([key, title, baseSlots]) => {
+    const sailor = key === "Seafarer";
+    const evolved = sailor && p.upgradedSeafarerCrest && equippedCrest(p, "Seafarer_v2")?.IsUnlocked;
+    const displayed = key === "Hunter" ? displayedHunter
+      : evolved && current !== "Seafarer" ? "Seafarer_v2" : key;
     const crest = equippedCrest(p, displayed);
     const owned = Boolean(crest?.IsUnlocked) || key === "Hunter";
     const detail = key === "Hunter"
       ? "阶段 · " + hunterStages.find(([id]) => id === displayed)[1].split(" · ")[1]
       : "纹章 · " + key;
     const rows = [addRow("crest:" + key, "crests", title, detail, owned ? "owned" : "missing",
-      { type: "crest", key, baseSlots }, current === displayed ? "装备中" : undefined)];
+      { type: "crest", key, baseSlots, seaPoint: sailor }, current === displayed && (!sailor || current === key) ? "装备中" : undefined)];
+    if (sailor) {
+      rows.push(addRow("crest:Seafarer_v2", "crests", "远航者纹章 · 进化", "悲恸之海 · 同时解锁基础形态",
+        evolved ? "owned" : "missing", { type: "sea-upgrade", seaPoint: true },
+        current === "Seafarer_v2" ? "装备中" : undefined));
+    }
     if (!owned || !crest?.Slots?.length) return rows;
     for (const [i, slot] of crest.Slots.entries()) {
       if (baseSlots[i] !== 0) continue;
@@ -355,7 +400,8 @@ function rowsForInventory(p) {
 }
 
 function rowsForMaps(p) {
-  const collected = areaMaps.map(([key, title, source]) => addRow(
+  const maps = seaVersion(p) ? areaMaps.concat(seaMaps) : areaMaps;
+  const collected = maps.map(([key, title, source]) => addRow(
     "map:" + key, "maps", title + "地图", source, p[key] === true ? "owned" : "missing",
     { type: "area-map", key }));
   const hasQuill = p.hasQuill === true && [1, 2, 3].includes(p.QuillState);
@@ -427,6 +473,43 @@ function rowsForLifts(p, marks) {
   return rows;
 }
 
+function rowsForSea(p) {
+  const given = new Set((p.ReelbugsDeposited?.savedData ?? [])
+    .filter(entry => entry.Data?.IsDeposited).map(entry => entry.Name));
+  const rows = reelbugs.map(([key, en, alias], index) => {
+    const handedIn = given.has(key);
+    const held = amount(p, key);
+    const owned = handedIn || held > 0;
+    const detail = "第 " + (index + 1) + " 种 · " + key;
+    return addRow("fish:" + key, "reelbugs", alias + " · " + en, detail, owned ? "owned" : "missing",
+      { type: "reelbug", key, handedIn }, handedIn ? "已交付" : held > 0 ? "背包 " + held : "未收集");
+  });
+  const milestones = [
+    ["UnlockedBaySubmersible", "潜水艇", "海上交通"],
+    ["BaySubmersibleDidFirstTravel", "首次潜航", "海上交通"],
+    ["SubmersibleInstalledShells", "潜艇贝壳", "海上交通"],
+    ["defeatedBayTownAssault", "海湾袭击", "战斗"],
+    ["defeatedBayGull", "巨型海鸥", "战斗"],
+    ["defeatedKelpPirateCrew", "海藻森林海盗团", "战斗"],
+    ["defeatedBlueAngel", "生质迪娅", "隐藏战斗 · 溺亡海渊"],
+    ["hasLavaLure", "熔岩鱼饵", "交付 22 种水生虫"],
+    ["BayMansionAttendantGaveKey", "庄园卧室钥匙", "交付 36 种水生虫"],
+    ["HasLocketLure", "生命血鱼饵", "庄园卧室"],
+    ["BayMansionAttendantGaveMemento", "钓鱼忆痕奖励", "交付 60 种水生虫"],
+  ];
+  for (const [key, title, detail] of milestones) {
+    rows.push(addRow("sea:" + key, "voyage", title, detail, p[key] ? "owned" : "missing",
+      null, p[key] ? "已完成" : "未完成"));
+  }
+  for (const { Name, Data } of p.QuestCompletionData?.savedData ?? []) {
+    if (!/\bBay\b|^Giant Gull Hunt|^Retrieve Fishing Hooks$|^Obtain Lightning Shield$/.test(Name)) continue;
+    rows.push(addRow("sea-quest:" + Name, "voyage", Name === "Bay Linecaster" ? "投线器 · 钓鱼委托" : Name,
+      "任务阶段 · " + Name, Data.IsCompleted ? "owned" : "missing", null,
+      Data.IsCompleted ? "已完成" : Data.IsAccepted ? "进行中" : "未接受"));
+  }
+  return rows;
+}
+
 export function inspect(save) {
   const p = save.playerData;
   const marks = markMap(save);
@@ -444,6 +527,7 @@ export function inspect(save) {
     ...rowsForBellways(p),
     ...rowsForVentrica(p),
     ...rowsForLifts(p, marks),
+    ...(seaVersion(p) ? rowsForSea(p) : []),
     ...rowsForInventory(p),
   ];
 }
@@ -571,14 +655,26 @@ function grantCrest(p, operation) {
     { IsUnlocked: true, DisplayNewIndicator: true });
 }
 
+function unlockSeafarer(p, evolved) {
+  const [key, , baseSlots] = seafarer;
+  if (!equippedCrest(p, key)?.IsUnlocked) grantCrest(p, { key, baseSlots });
+  if (!evolved) return;
+  const slots = equippedCrest(p, "Seafarer_v2")?.Slots ?? equippedCrest(p, key).Slots;
+  updateNamed(p, "ToolEquips", "Seafarer_v2", { DisplayNewIndicator: true },
+    { IsUnlocked: true, Slots: structuredClone(slots) });
+  p.upgradedSeafarerCrest = true;
+}
+
 function equipCrest(p, target) {
   const current = p.CurrentCrestID || "Hunter";
   const hunterLevel = hunterStages.findIndex(([key]) => key === target);
-  const baseCrest = hunterLevel >= 0 ? crests[0] : crests.find(([key]) => key === target);
-  const baseSlots = baseCrest[2];
-  if (hunterLevel < 0) {
+  if (seaStages.some(([key]) => key === target)) {
+    unlockSeafarer(p, target === "Seafarer_v2");
+  } else if (hunterLevel < 0) {
+    const [, , baseSlots] = crests.find(([key]) => key === target);
     if (!equippedCrest(p, target)?.IsUnlocked) grantCrest(p, { key: target, baseSlots });
   } else {
+    const baseSlots = crests[0][2];
     for (let i = 0; i <= hunterLevel; i++) {
       const key = hunterStages[i][0];
       const crest = equippedCrest(p, key);
@@ -684,6 +780,14 @@ export function prepareEdit(original, selected, keepRewards = true) {
         break;
       }
       case "crest": grantCrest(p, op); changed(row.title); break;
+      case "sea-upgrade":
+        unlockSeafarer(p, true);
+        changed(row.title, "已解锁远航者的两个阶段");
+        break;
+      case "reelbug":
+        updateNamed(p, "Collectables", op.key, { AmountWhileHidden: 0, IsSeenMask: 0 }, { Amount: 1 });
+        changed(row.title, "已放入背包 1 只 · 请在庄园交付");
+        break;
       case "equip-crest": {
         const target = op.options.find(option => option.key === selected.get(row.id));
         equipCrest(p, target.key);
@@ -718,6 +822,12 @@ export function prepareEdit(original, selected, keepRewards = true) {
           continue;
         }
         grantSlot(p, slot);
+        if (seaStages.some(([key]) => key === op.key)) {
+          for (const [key] of seaStages) {
+            const paired = equippedCrest(p, key)?.Slots?.[op.index];
+            if (paired) paired.IsUnlocked = true;
+          }
+        }
         changed(row.title, "消耗 1 个忆境纪念盒");
         break;
       }
@@ -743,7 +853,7 @@ export function prepareEdit(original, selected, keepRewards = true) {
 
   const hunterSelected = rewardHunter?.state === "missing" && selected.has(rewardHunter.id);
   if (didJournal || hunterSelected) {
-    const relevant = journal.filter(entry => !entry[3] || steelSoul(p));
+    const relevant = journalFor(p).filter(entry => !entry[3] || steelSoul(p));
     const known = relevant.filter(entry => journalRecords.has(entry[0])).length;
     const complete = relevant.filter(entry => !entry[4]).every(entry => {
       const record = journalRecords.get(entry[0]);

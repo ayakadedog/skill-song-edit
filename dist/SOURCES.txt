@@ -2,7 +2,11 @@
 
 - hk-save-logger: https://github.com/zohnannor/hk-save-logger
 - Pharloom Calculator: https://github.com/betorzdev/pharloom-calculator
-  [MIT code] js/collectibles.js, js/journal.js, js/savefile.js
+  [MIT code] js/collectibles.js, js/journal.js, js/savefile.js, js/reelbugs.js, js/crest-slots.js
+- 悲恸之海 1.1.33339：水生虫、图鉴和工具内部名对照本机游戏资源，中文检索别名为描述性译名。
+  交付与背包状态对照 ReelbugBoardOwner.LoadDepositedUnordered 和上述 savefile.js。
+  https://hollowknight.wiki/w/Linecaster
+  https://hollowknight.wiki/w/Completion_(Silksong)
 - Silksong Tracker: https://github.com/th3r3dfox/silksong-tracker
 - 中文图鉴名称索引: https://github.com/Lu-Jiejie/hk-silksong-savegame-analyzer-zh
 - 游戏存档写入方式对照: https://github.com/homothetyhk/ItemChanger.Silksong

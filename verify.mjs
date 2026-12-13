@@ -251,4 +251,70 @@ assert(!canEdit(other));
 assert.equal(prepareEdit(other, chosen, false).changes.length, 0);
 
 assert.deepEqual(await readFile(input), bytes);
+assert(!rows.some(row => row.operation?.seaPoint || row.category === "reelbugs"));
+assert.equal(prepareEdit(original, new Set(["fish:Reelbug Flit", "tool:Deep Pearl"])).changes.length, 0);
+
+// Optional second sample: the 106% 1.1.33339 profile with the fishing quest accepted.
+if (process.argv[3]) {
+  const seaBytes = await readFile(process.argv[3]);
+  const sea = readSave(seaBytes);
+  assert.equal(sea.playerData.version, "1.1.33339");
+  assert(canEdit(sea));
+  encodeCheck(sea);
+  const seaRows = inspect(sea);
+  const points = seaRows.filter(row => row.operation?.seaPoint);
+  assert.equal(points.length, 7);
+  assert.deepEqual(points.filter(row => row.state === "missing").map(row => row.id), ["tool:Deep Pearl"]);
+  const finished = prepareEdit(sea, new Set(points.map(row => row.id)));
+  assert.equal(finished.changes.length, 1);
+  assert.equal(inspect(finished.save).filter(row => row.operation?.seaPoint && row.state === "owned").length, 7);
+  assert.equal(finished.save.playerData.defeatedBlueAngel, false);
+  assert.equal(finished.save.playerData.completionPercentage, 106);
+  const journalIds = new Set(seaRows.filter(row => row.category === "journal").map(row => row.id));
+  assert.equal(journalIds.size, 264);
+  assert.equal(owned(prepareEdit(sea, journalIds).save, "journal"), 264);
+  assert.equal(owned(sea, "memory-locket"), 22);
+  assert.equal(seaRows.filter(row => row.operation?.type === "area-map").length, 34);
+
+  const fish = seaRows.filter(row => row.category === "reelbugs");
+  const fishIds = new Set(fish.map(row => row.id));
+  assert.equal(fishIds.size, 60);
+  const fullNet = prepareEdit(sea, fishIds);
+  assert.equal(fullNet.changes.length, 60);
+  assert.equal(owned(fullNet.save, "reelbugs"), 60);
+  assert.equal(prepareEdit(fullNet.save, fishIds).changes.length, 0);
+  const expected = structuredClone(sea);
+  for (const { operation } of fish) {
+    expected.playerData.Collectables.savedData.push({
+      Name: operation.key, Data: { Amount: 1, AmountWhileHidden: 0, IsSeenMask: 0 },
+    });
+  }
+  assert.deepEqual(fullNet.save, expected);
+  encodeCheck(fullNet.save);
+
+  const partial = structuredClone(sea);
+  partial.playerData.ReelbugsDeposited.savedData.push({ Name: fish[0].operation.key, Data: { IsDeposited: true } });
+  partial.playerData.Collectables.savedData.push(
+    { Name: fish[1].operation.key, Data: { Amount: 3, IsSeenMask: 1 } },
+    { Name: fish[2].operation.key, Data: { Amount: 0, IsSeenMask: 1, custom: 7 } });
+  const filled = prepareEdit(partial, fishIds, false);
+  assert.equal(filled.changes.length, 58);
+  const net = filled.save.playerData.Collectables.savedData.filter(item => item.Name.startsWith("Reelbug "));
+  assert.equal(net.length, 59);
+  assert.equal(net[0].Data.Amount, 3);
+  assert.deepEqual(net[1].Data, { Amount: 1, IsSeenMask: 1, custom: 7 });
+  assert.deepEqual(filled.save.playerData.ReelbugsDeposited, partial.playerData.ReelbugsDeposited);
+  assert.deepEqual(filled.save.playerData.QuestCompletionData, sea.playerData.QuestCompletionData);
+
+  const starter = structuredClone(sea);
+  starter.playerData.ToolEquips.savedData = starter.playerData.ToolEquips.savedData.filter(e => !e.Name.startsWith("Seafarer"));
+  starter.playerData.upgradedSeafarerCrest = false;
+  const evolved = prepareEdit(starter, new Map([["crest:equipped", "Seafarer_v2"]])).save;
+  assert.equal(evolved.playerData.CurrentCrestID, "Seafarer_v2");
+  assert.equal(evolved.playerData.upgradedSeafarerCrest, true);
+  assert.equal(evolved.playerData.ToolEquips.savedData.find(e => e.Name === "Seafarer").Data.Slots.length, 7);
+  assert.deepEqual(readSave(seaBytes), sea);
+  assert.deepEqual(await readFile(process.argv[3]), seaBytes);
+  console.log("Passed Sea of Sorrow version, crest, journal, tool, map and reelbug checks.");
+}
 console.log("Passed AES/OpenSSL cross-check, save round-trips, shard/needle upgrades, reward and bulk flows, Steel Soul, unknown versions and original file preservation.");

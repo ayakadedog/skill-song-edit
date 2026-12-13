@@ -12,6 +12,7 @@ const history = [];
 const defaultStatuses = { owned: "已收集", missing: "未收集", unknown: "待确认", pending: "已加入改动" };
 const menuGroupStarts = new Map([
   ["overview", ""],
+  ["sea", "DLC"],
   ["abilities", "技能与装备"],
   ["mask-shard", "收集与强化"],
   ["mementos", "收藏与记录"],
@@ -34,9 +35,18 @@ function element(tag, text, className) {
   return node;
 }
 
+function visibleCategories() {
+  return categories.filter(([id]) => !["sea", "reelbugs", "voyage"].includes(id)
+    || source?.json.playerData.version === "1.1.33339");
+}
+
+function inCategory(row, id) {
+  return id === "sea" ? row.operation?.seaPoint : row.category === id;
+}
+
 function categoryCount(id) {
   const counts = ({ maps: "area-map", crests: "crest" })[id];
-  const items = rows.filter(row => row.category === id && (!counts || row.operation.type === counts));
+  const items = rows.filter(row => inCategory(row, id) && (!counts || row.operation?.type === counts));
   return [items.filter(row => row.state === "owned").length, items.length];
 }
 
@@ -47,7 +57,7 @@ function navigation() {
   const fragment = document.createDocumentFragment();
   let group;
   let focusedButton;
-  for (const [id, label] of categories) {
+  for (const [id, label] of visibleCategories()) {
     if (menuGroupStarts.has(id)) {
       group = element("div", "", "nav-group");
       const heading = menuGroupStarts.get(id);
@@ -145,8 +155,8 @@ function rowNode(row, preview = false) {
     }
   } else if (editable(row)) {
     button.dataset.item = row.id;
-    button.textContent = pending ? "移除" : row.operation.type === "station" ? "开通"
-      : row.operation.type === "lift" ? "解锁" : "补齐";
+    const action = { station: "开通", lift: "解锁", reelbug: "放入背包" }[row.operation.type];
+    button.textContent = pending ? "移除" : action ?? "补齐";
     button.setAttribute("aria-label", button.textContent + " " + row.title);
     button.addEventListener("click", () => queue([row.id], !pending));
   } else {
@@ -156,11 +166,11 @@ function rowNode(row, preview = false) {
 }
 
 function overviewItems() {
-  return categories.slice(1).map(([id, label]) => {
+  return visibleCategories().slice(1).map(([id, label]) => {
     const [done, total] = categoryCount(id);
     const tr = byId("row").content.firstElementChild.cloneNode(true);
     tr.querySelector("strong").textContent = label;
-    const pending = rows.filter(row => row.category === id && selected.has(row.id)).length;
+    const pending = rows.filter(row => inCategory(row, id) && selected.has(row.id)).length;
     tr.querySelector("p").textContent = pending ? pending + " 项待导出" : "";
     const status = tr.querySelector(".status");
     if (id !== "inventory") {
@@ -188,7 +198,7 @@ function updateList() {
   const areaButton = byId("area-maps");
   const items = byId("items");
   const focusedItem = document.activeElement?.dataset.item;
-  const allCategory = rows.filter(row => row.category === category && row.operation?.type !== "equip-crest");
+  const allCategory = rows.filter(row => inCategory(row, category) && row.operation?.type !== "equip-crest");
   byId("category-title").textContent = categories.find(([id]) => id === category)[1];
   byId("category-note").textContent = sectionDetails(category);
   document.querySelector(".filters").hidden = category === "overview";
@@ -201,9 +211,11 @@ function updateList() {
   areaButton.hidden = category !== "maps" || !canEdit(source.json);
   areaButton.disabled = missingMaps.length === 0;
   areaButton.onclick = () => queue(missingMaps.map(row => row.id), true);
-  batch.hidden = category === "overview" || category === "inventory" || !canEdit(source.json);
+  batch.hidden = ["overview", "inventory", "voyage"].includes(category) || !canEdit(source.json);
   batch.disabled = !available.length;
   batch.textContent = ({
+    sea: "补齐 DLC 完成度项目",
+    reelbugs: "一键补齐水生虫",
     mementos: "一键收集忆痕",
     journal: "一键补全图鉴",
     maps: "一键补全地图",
@@ -258,6 +270,16 @@ function sectionDetails(id) {
   if (id === "inventory") return "查看背包持有量和已经接受的任务。";
   const [done, total] = categoryCount(id);
   const count = done + " / " + total + " 已记录";
+  if (id === "sea") return done + " / 7 项 · 五件工具和远航者两个阶段，完成度由游戏读档后计算";
+  if (id === "reelbugs") {
+    const delivered = rows.filter(row => row.operation?.handedIn).length;
+    return "已交付 " + delivered + " 种 · 背包待交 " + (done - delivered) + " 种 · 缺 " + (total - done)
+      + " 种。补齐后请到庄园交付，每种只补 1 只。";
+  }
+  if (id === "voyage") {
+    const locations = source.json.playerData.DiscoveredLocations?.savedData ?? [];
+    return "已发现 " + locations.filter(item => item.Data?.HasAppeared).length + " 个海上地点 · 航海、战斗和任务阶段仅供查看";
+  }
   if (id === "crests") return done + " / " + total + " 种纹章已解锁";
   if (id === "maps") return done + " / " + total + " 张区域地图 · 一键补全同时开启全房间显示";
   if (id === "bellways") {
@@ -337,7 +359,7 @@ async function importFile(file) {
     history.length = 0;
     keep.checked = true;
     selectCategory("overview");
-    message(canEdit(json) ? "" : "这一版本以查看模式打开。当前已适配的编辑版本为 1.0.30000。");
+    message(canEdit(json) ? "" : "这一版本以查看模式打开。可编辑版本为 1.0.30000 和 1.1.33339。");
   } catch (error) {
     if (revision === importRevision) message("读取失败。 " + (error instanceof SyntaxError
       ? "解密后的内容不是合法 JSON。" : error.message), true);
