@@ -59,6 +59,7 @@
         <header class="section-head">
           <div><h1 id="category-title">收集概览</h1><p id="category-note"></p></div>
           <div class="section-actions">
+            <button type="button" id="show-atlas" class="secondary">收集地图</button>
             <button type="button" class="secondary" id="area-maps" hidden>只补区域地图</button>
             <button type="button" class="primary" id="batch">补齐本类</button>
           </div>
@@ -87,6 +88,33 @@
       <button id="review" class="primary" type="button">预览并下载</button>
     </div>
   </main>
+  <dialog id="atlas" aria-labelledby="atlas-title">
+    <header class="dialog-head">
+      <div><h2 id="atlas-title">收集地图</h2><p>房间示意图 · 拖动平移，点击标记定位</p></div>
+      <button type="button" id="atlas-close" class="icon-button" aria-label="关闭地图">×</button>
+    </header>
+    <div class="atlas-tools">
+      <select id="atlas-filter" aria-label="地图分类"></select>
+      <input id="atlas-search" type="search" placeholder="搜索物品、地点或鱼饵" aria-label="地图搜索">
+      <label><input type="checkbox" id="atlas-missing"> 只看缺项</label>
+    </div>
+    <div class="atlas-layout">
+      <div class="atlas-view">
+        <canvas id="atlas-map" aria-label="收集物与钓点分布，可通过旁边的条目和地点列表定位"></canvas>
+        <div class="atlas-zoom">
+          <button id="atlas-plus" aria-label="放大地图">＋</button><button id="atlas-minus" aria-label="缩小地图">−</button>
+          <button id="atlas-full">全图</button><button id="atlas-focus">定位</button>
+        </div>
+        <div class="atlas-key"><span>缺少</span><span>已收集</span><span>当前</span></div>
+      </div>
+      <aside class="atlas-side">
+        <h3 id="atlas-count"></h3>
+        <select id="atlas-item" aria-label="选择定位项目"></select>
+        <div id="atlas-info" aria-live="polite"></div>
+        <div id="atlas-spots"></div>
+      </aside>
+    </div>
+  </dialog>
   <dialog id="preview" aria-labelledby="preview-title">
     <form method="dialog" class="dialog-shell">
       <header class="dialog-head"><div><h2 id="preview-title">导出预览</h2><p id="export-label"></p></div><button value="close" class="icon-button" aria-label="关闭预览">×</button></header>

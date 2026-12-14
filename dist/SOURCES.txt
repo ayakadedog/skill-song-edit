@@ -2,6 +2,8 @@
 
 - hk-save-logger: https://github.com/zohnannor/hk-save-logger
 - Pharloom Calculator: https://github.com/betorzdev/pharloom-calculator
+  地图与钓点的数据依据：js/map.js、js/spots.js、js/rooms.js、js/collectibles.js、js/reelbugs.js。
+  atlas-data.mjs 只整理房间边界、点位和偏好等数据。房间示意图由编辑器绘制，不包含游戏地图贴图。
   [MIT code] js/collectibles.js, js/journal.js, js/savefile.js, js/reelbugs.js, js/crest-slots.js, js/completion.js
 - 悲恸之海 1.1.33339：水生虫、图鉴和工具内部名对照本机游戏资源，中文检索别名为描述性译名。
   交付与背包状态对照 ReelbugBoardOwner.LoadDepositedUnordered 和上述 savefile.js。

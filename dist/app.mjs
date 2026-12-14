@@ -1,4 +1,5 @@
 import { readSave, writeSave } from "./codec.mjs";
+import { makeGuide, showAtlas } from "./atlas.mjs";
 import { canEdit, categories, completionBreakdown, inspect, overview, prepareEdit } from "./model.mjs";
 
 const byId = id => document.getElementById(id);
@@ -20,6 +21,7 @@ const menuGroupStarts = new Map([
 
 let source;
 let rows = [];
+let guide = new Map();
 let category = "overview";
 let importRevision = 0;
 
@@ -199,6 +201,16 @@ function rowNode(row, preview = false) {
   } else {
     button.remove();
   }
+  const entry = guide.get(row.id);
+  if (entry && !preview) {
+    const link = element("button", entry.fish ? "查看钓点" : "地图定位", "atlas-link");
+    link.type = "button";
+    link.setAttribute("aria-label", link.textContent + " " + row.title);
+    link.onclick = () => showAtlas(guide, visibleCategories(), row.category, row.id);
+    const cell = tr.querySelector(".item-copy");
+    if (entry.fish) cell.append(element("p", entry.summary, "fish-note"));
+    cell.append(link);
+  }
   return tr;
 }
 
@@ -236,6 +248,10 @@ function updateList() {
   const items = byId("items");
   const focusedItem = document.activeElement?.dataset.item;
   const allCategory = rows.filter(row => inCategory(row, category) && row.operation?.type !== "equip-crest");
+  const atlas = byId("show-atlas");
+  atlas.hidden = category !== "overview" && !allCategory.some(row => guide.has(row.id));
+  atlas.textContent = category === "reelbugs" ? "钓点地图" : "收集地图";
+  atlas.onclick = () => showAtlas(guide, visibleCategories(), category, null, search, onlyMissing);
   byId("category-title").textContent = categories.find(([id]) => id === category)[1];
   byId("category-note").textContent = sectionDetails(category);
   document.querySelector(".filters").hidden = category === "overview";
@@ -266,7 +282,7 @@ function updateList() {
     return;
   }
   const filtered = allCategory.filter(row => (!onlyMissing || row.state !== "owned")
-    && (!search || (row.title + " " + row.detail).toLowerCase().includes(search)));
+    && (!search || (guide.get(row.id)?.search ?? (row.title + " " + row.detail).toLowerCase()).includes(search)));
   items.replaceChildren(...filtered.map(row => rowNode(row)));
   if (!filtered.length) {
     const cell = element("td", "没有符合筛选条件的记录。", "empty");
@@ -390,6 +406,7 @@ async function importFile(file) {
     if (revision !== importRevision) return;
     const json = readSave(bytes);
     const inspected = inspect(json);
+    guide = makeGuide(inspected, json.playerData);
     source = { name: file.name, bytes, json, score: completionBreakdown(json) };
     byId("score").open = false;
     rows = inspected;

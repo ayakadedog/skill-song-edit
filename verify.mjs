@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { createDecipheriv } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { readSave, writeSave } from "./dist/codec.mjs";
+import { makeGuide } from "./dist/atlas.mjs";
+import { atlasRooms, pickupPoints, waterPoints, fishIndex } from "./dist/atlas-data.mjs";
 import { canEdit, completionBreakdown, inspect, prepareEdit } from "./dist/model.mjs";
 
 const input = process.argv[2];
@@ -9,6 +11,38 @@ if (!input) throw new Error("Run with a path to the read-only user1.dat test sam
 const bytes = await readFile(input);
 const original = readSave(bytes);
 const rows = inspect(original);
+const originalGuide = makeGuide(rows, original.playerData);
+assert.equal(originalGuide.get("tool:silkshot").spots.length, 3);
+assert(!originalGuide.has("tool:Deep Pearl"));
+assert(![...originalGuide.values()].some(e => e.fish));
+for (const [scene, x, y] of [...waterPoints, ...Object.values(pickupPoints).flat()]) {
+  assert(atlasRooms[scene], scene);
+  assert(Number.isFinite(x) && Number.isFinite(y));
+}
+assert.equal(waterPoints.length, 161);
+assert.equal(Object.keys(fishIndex).length, 60);
+const atlasSample = structuredClone(original);
+atlasSample.playerData.version = "1.1.33339";
+const atlasRows = inspect(atlasSample);
+const testGuide = makeGuide(atlasRows, atlasSample.playerData);
+const mappedKinds = new Set(["tools", "mask-shard", "spool-fragment", "memory-locket", "needle",
+  "flea", "upgrades", "abilities", "silk-skills", "mementos", "reelbugs"]);
+for (const row of atlasRows.filter(r => mappedKinds.has(r.category))) {
+  assert(testGuide.get(row.id)?.spots.length, row.id);
+}
+const fishEntries = [...testGuide.values()].filter(e => e.fish);
+assert.equal(fishEntries.length, 60);
+assert.equal(fishEntries.filter(e => e.summary.includes("仅限生命血")).length, 5);
+assert.equal(fishEntries.filter(e => e.summary.includes("仅限熔岩")).length, 8);
+assert.equal(fishEntries.filter(e => e.summary.includes("更快咬钩")).length, 11);
+assert.equal(fishEntries.filter(e => e.summary.includes("更慢咬钩")).length, 1);
+assert(testGuide.get("fish:Reelbug Blue Prawn").search.includes("深海珍珠"));
+assert(testGuide.get("fish:Reelbug Bone Worm Tiny").spots.some(s => s.note === "普通鱼饵"));
+assert(testGuide.get("fish:Reelbug Bone Worm Tiny").spots.some(s => s.note === "熔岩鱼饵"));
+const unlocked = makeGuide(atlasRows, { ...atlasSample.playerData, hasLavaLure: true, HasLocketLure: true });
+assert(unlocked.get("fish:Reelbug Blue Prawn").tips.includes("已获得生命血鱼饵。"));
+assert(unlocked.get("fish:Reelbug Bone Worm").tips.includes("已获得熔岩鱼饵。"));
+console.log("Passed pickup map coverage, water coordinates, bait requirements and tool preferences.");
 const select = fn => new Set(rows.filter(row => row.state === "missing" && row.operation && fn(row)).map(row => row.id));
 
 const owned = (save, category) => inspect(save)
